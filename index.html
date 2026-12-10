@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acha Blumenau | Agenda & Ingressos de Eventos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .card-transition { transition: all 0.2s ease-in-out; }
+        .card-transition:hover { transform: translateY(-2px); }
+        .card-transition:active { transform: scale(0.98); }
+        .foto-evento { aspect-ratio: 4 / 3; }
+        #menu-lateral, #gaveta-checkout { transition: transform 0.3s ease-in-out; }
+
+        /* Fade suave nas pontas da imagem/logo no card */
+        .logo-apagada-ponta {
+            -webkit-mask-image:
+                linear-gradient(to right, rgba(0,0,0,0.72) 0%, #000 16%, #000 84%, rgba(0,0,0,0.72) 100%),
+                linear-gradient(to bottom, rgba(0,0,0,0.72) 0%, #000 16%, #000 72%, rgba(0,0,0,0.22) 92%, transparent 100%);
+            -webkit-mask-composite: source-in;
+            mask-image:
+                linear-gradient(to right, rgba(0,0,0,0.72) 0%, #000 16%, #000 84%, rgba(0,0,0,0.72) 100%),
+                linear-gradient(to bottom, rgba(0,0,0,0.72) 0%, #000 16%, #000 72%, rgba(0,0,0,0.22) 92%, transparent 100%);
+            mask-composite: intersect;
+        }
+
+        /* Fade suave do banner/capa no topo do perfil do evento */
+        .capa-perfil-fade {
+            -webkit-mask-image: linear-gradient(to bottom, #000 56%, rgba(0,0,0,0.62) 82%, transparent 100%);
+            mask-image: linear-gradient(to bottom, #000 56%, rgba(0,0,0,0.62) 82%, transparent 100%);
+        }
+
+        /* Efeito apagado / degradê na ponta do nome da casa */
+        .titulo-casa-ponta {
+            background: linear-gradient(90deg, #ffffff 0%, #ffffff 68%, rgba(255, 255, 255, 0.45) 88%, rgba(255, 255, 255, 0.14) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0 6px 24px rgba(16, 185, 129, 0.14));
+        }
+
+        /* Destaque visual da página de parceiros */
+        .glow-card-parceiro {
+            box-shadow: 0 20px 50px -12px rgba(16, 185, 129, 0.14), 0 0 0 1px rgba(51, 65, 85, 0.7);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between selection:bg-emerald-500 selection:text-slate-950">
+
+    <!-- TOAST DE NOTIFICAÇÃO -->
+    <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-800 border border-slate-700 text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2 transition-all">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-msg">Ação realizada com sucesso!</span>
+    </div>
+
+    <!-- BOTÃO FLUTUANTE DA SELEÇÃO / CARRINHO -->
+    <div id="btn-flutuante-sacola" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 hidden max-w-md w-[92%]">
+        <button onclick="abrirGavetaCheckout()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 p-4 rounded-2xl shadow-2xl flex items-center justify-between font-extrabold text-xs sm:text-sm transition transform active:scale-95 border border-emerald-300/40">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-xl bg-slate-950/15 flex items-center justify-center font-extrabold text-xs" id="sacola-qtd-badge">0</div>
+                <div class="text-left">
+                    <span class="block uppercase tracking-wider text-[10px] text-slate-900/80">Ingressos / Seleção</span>
+                    <span id="sacola-loja-nome-btn" class="font-extrabold truncate">Evento</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="sacola-total-btn" class="font-extrabold text-sm sm:text-base">R$ 0,00</span>
+                <i class="fa-solid fa-chevron-right text-xs"></i>
+            </div>
+        </button>
+    </div>
+
+    <!-- GAVETA LATERAL DE CHECKOUT -->
+    <div id="overlay-sacola" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden transition-opacity" onclick="fecharGavetaCheckout()"></div>
+    <div id="gaveta-checkout" class="fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-slate-900 border-l border-slate-800 shadow-2xl translate-x-full flex flex-col justify-between">
+        <div class="p-5 border-b border-slate-800/90 flex items-center justify-between bg-slate-950/95 backdrop-blur text-white">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-slate-950 flex items-center justify-center font-extrabold shadow-md shadow-emerald-500/20 shrink-0">
+                    <i class="fa-solid fa-ticket text-base"></i>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="font-extrabold text-sm uppercase tracking-wider text-white">Sua Seleção</h3>
+                    <p id="sacola-drawer-loja" class="text-xs text-slate-400 truncate mt-0.5">Evento</p>
+                </div>
+            </div>
+            <button onclick="fecharGavetaCheckout()" class="w-9 h-9 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 flex items-center justify-center transition shrink-0">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+
+        <div class="p-5 overflow-y-auto flex-grow space-y-4">
+            <div id="lista-itens-sacola" class="space-y-3"></div>
+
+            <div class="pt-1 flex items-center justify-between px-0.5">
+                <button onclick="limparSacola()" class="text-xs font-bold text-red-400 hover:text-red-300 flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-trash-can"></i> Limpar Seleção
+                </button>
+                <span class="text-[11px] text-slate-400 font-semibold inline-flex items-center gap-1">
+                    <i class="fa-brands fa-whatsapp text-emerald-400 text-xs"></i> Envio direto para a casa
+                </span>
+            </div>
+
+            <!-- DADOS DO CLIENTE E ATENDIMENTO -->
+            <div class="bg-slate-950/90 border border-slate-800/90 rounded-2xl p-4 space-y-3 shadow-inner">
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-200 flex items-center gap-1.5 mb-1.5">
+                        <i class="fa-solid fa-user-check text-blue-400"></i> Seu Nome *
+                    </label>
+                    <input type="text" id="checkout-nome" placeholder="Ex: Lucas Pereira" class="w-full rounded-xl border border-slate-800 px-3.5 py-2.5 text-xs bg-slate-900/90 focus:outline-none focus:ring-2 focus:ring-emerald-500/60 focus:border-emerald-500/60 font-semibold text-white placeholder-slate-500 transition">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-extrabold text-slate-200 flex items-center gap-1.5 mb-1.5">
+                        <i class="fa-solid fa-comments-dollar text-emerald-400"></i> Como Deseja Combinar
+                    </label>
+                    <select id="checkout-pagamento" class="w-full rounded-xl border border-slate-800 px-3.5 py-2.5 text-xs bg-slate-900/90 focus:outline-none focus:ring-2 focus:ring-emerald-500/60 focus:border-emerald-500/60 font-bold text-white transition cursor-pointer">
+                        <option value="Combinar com a casa no WhatsApp">Combinar pagamento/reserva no WhatsApp</option>
+                        <option value="Enviar comprovante Pix no WhatsApp">Enviar comprovante Pix direto no WhatsApp</option>
+                        <option value="Pagar na entrada / local">Pagar na entrada / com a casa</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- OBSERVAÇÃO -->
+            <div class="bg-slate-950/90 border border-slate-800/90 rounded-2xl p-4 space-y-2">
+                <label class="block text-xs font-extrabold text-slate-200 flex items-center gap-1.5">
+                    <i class="fa-solid fa-comment-dots text-blue-400"></i> Observação (Opcional)
+                </label>
+                <textarea id="sacola-observacao" rows="2" placeholder="Ex: Mesa próxima ao palco, grupo de amigos..." maxlength="140" class="w-full rounded-xl border border-slate-800 p-3 text-xs bg-slate-900/90 focus:outline-none focus:ring-2 focus:ring-emerald-500/60 focus:border-emerald-500/60 text-white placeholder-slate-500 resize-none transition"></textarea>
+            </div>
+        </div>
+
+        <div class="p-5 border-t border-slate-800/90 bg-slate-950/95 backdrop-blur space-y-3.5">
+            <div class="bg-slate-900/80 border border-slate-800/80 rounded-2xl px-4 py-3 space-y-1.5 text-xs">
+                <div class="flex items-center justify-between text-slate-400 font-medium">
+                    <span>Ingressos / Itens</span>
+                    <strong id="sacola-txt-qtd" class="text-white font-extrabold">0</strong>
+                </div>
+                <div class="flex items-center justify-between pt-1.5 border-t border-slate-800 text-sm font-black text-white">
+                    <span>Total</span>
+                    <span id="sacola-txt-total" class="text-emerald-400 text-base">R$ 0,00</span>
+                </div>
+            </div>
+            <button onclick="enviarPedidoWhats()" class="w-full bg-gradient-to-r from-emerald-500 to-emerald-400 hover:from-emerald-400 hover:to-emerald-300 text-slate-950 font-black py-3.5 px-4 rounded-2xl text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-500/20 active:scale-[0.99]">
+                <i class="fa-brands fa-whatsapp text-base"></i> Enviar Pedido no WhatsApp da Casa
+            </button>
+        </div>
+    </div>
+
+    <!-- MENU LATERAL -->
+    <div id="overlay-menu" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden transition-opacity" onclick="fecharMenuLateral()"></div>
+    <aside id="menu-lateral" class="fixed inset-y-0 left-0 z-50 w-80 max-w-[88vw] h-dvh bg-slate-950 border-r border-slate-800 text-white shadow-2xl -translate-x-full flex flex-col overflow-hidden">
+        <div class="shrink-0 p-5 border-b border-slate-800/80 flex items-center justify-between">
+            <span class="font-extrabold tracking-wider text-xs text-slate-200">MENU DE EVENTOS</span>
+            <button onclick="fecharMenuLateral()" class="w-8 h-8 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-300 flex items-center justify-center transition" aria-label="Fechar menu">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+
+        <nav class="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-1">
+            <button onclick="selecionarCategoriaMenu('todas')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-900 font-bold text-sm flex items-center justify-between transition text-white">
+                <span>TODOS OS EVENTOS & INGRESSOS</span>
+                <i class="fa-solid fa-arrow-right text-xs text-slate-500"></i>
+            </button>
+            <button onclick="selecionarCategoriaMenu('Baile & Sertanejo')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-900 font-semibold text-sm flex items-center justify-between transition text-slate-300">
+                <span>BAILE & SERTANEJO</span>
+                <i class="fa-solid fa-arrow-right text-xs text-slate-500"></i>
+            </button>
+            <button onclick="selecionarCategoriaMenu('Eletrônica & Club')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-900 font-semibold text-sm flex items-center justify-between transition text-slate-300">
+                <span>ELETRÔNICA & CLUB</span>
+                <i class="fa-solid fa-arrow-right text-xs text-slate-500"></i>
+            </button>
+            <button onclick="selecionarCategoriaMenu('Shows & Bandas')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-900 font-semibold text-sm flex items-center justify-between transition text-slate-300">
+                <span>SHOWS & BANDAS</span>
+                <i class="fa-solid fa-arrow-right text-xs text-slate-500"></i>
+            </button>
+            <button onclick="selecionarCategoriaMenu('Lounge & Tabacaria')" class="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-900 font-semibold text-sm flex items-center justify-between transition text-slate-300">
+                <span>LOUNGE & TABACARIA</span>
+                <i class="fa-solid fa-arrow-right text-xs text-slate-500"></i>
+            </button>
+
+            <div class="pt-3 pb-1"><div class="border-t border-slate-800/80 mx-2"></div></div>
+
+            <button onclick="fecharMenuLateral(); abrirPaginaParceiros();" class="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-900 font-semibold text-sm flex items-center justify-between transition text-emerald-400">
+                <span>PUBLICAR EVENTO (R$ 30/DATA)</span>
+                <i class="fa-solid fa-arrow-right text-xs text-emerald-400"></i>
+            </button>
+            <button onclick="fecharMenuLateral(); abrirModalDuvidas();" class="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-900 font-semibold text-sm flex items-center justify-between transition text-slate-300">
+                <span>COMO FUNCIONA</span>
+                <i class="fa-solid fa-arrow-right text-xs text-slate-500"></i>
+            </button>
+
+            <div class="pt-4 pb-2 text-center">
+                <span class="text-[11px] text-slate-500">Acha Blumenau Eventos © 2026</span>
+            </div>
+        </nav>
+    </aside>
+
+    <!-- MODAL COMO FUNCIONA -->
+    <div id="modal-duvidas" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border border-slate-800/90 rounded-3xl w-full max-w-lg max-h-[85vh] overflow-y-auto shadow-2xl p-5 sm:p-7 text-left text-slate-300 space-y-4">
+            <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-800/80">
+                <div class="space-y-1 min-w-0">
+                    <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 rounded-full">
+                        Guia Rápido
+                    </span>
+                    <h3 class="text-base sm:text-lg font-black text-white leading-snug">
+                        Como Funciona o <span class="text-emerald-400">AchaBlumenau</span> Eventos
+                    </h3>
+                </div>
+                <button onclick="fecharModalDuvidas()" aria-label="Fechar" class="w-9 h-9 rounded-full bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 flex items-center justify-center transition shrink-0">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-xs text-slate-300">
+                <div class="bg-slate-950/90 border border-emerald-500/20 rounded-2xl p-4 flex items-start gap-3.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-black text-xs flex items-center justify-center shrink-0 mt-0.5">
+                        01
+                    </div>
+                    <div class="min-w-0 space-y-1">
+                        <h4 class="font-extrabold text-white text-sm leading-snug">Modelo Evento por Evento (Sem Mensalidade)</h4>
+                        <p class="text-slate-300 leading-relaxed">A casa testa o <strong class="text-emerald-400">1º evento gratuitamente</strong> e paga <strong class="text-emerald-400">R$ 30 por evento/data</strong> publicada, com link próprio para stories/WhatsApp e presença na vitrine de Blumenau.</p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-950/90 border border-blue-500/20 rounded-2xl p-4 flex items-start gap-3.5">
+                    <div class="w-9 h-9 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-400 font-black text-xs flex items-center justify-center shrink-0 mt-0.5">
+                        02
+                    </div>
+                    <div class="min-w-0 space-y-1">
+                        <h4 class="font-extrabold text-white text-sm leading-snug">Link Direto para Stories &amp; WhatsApp</h4>
+                        <p class="text-slate-300 leading-relaxed">Cada casa e cada data contam com link próprio para divulgar nas redes sociais e enviar para o público em Blumenau.</p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 flex items-start gap-3.5">
+                    <div class="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 text-emerald-400 font-black text-xs flex items-center justify-center shrink-0 mt-0.5">
+                        03
+                    </div>
+                    <div class="min-w-0 space-y-1">
+                        <h4 class="font-extrabold text-white text-sm leading-snug">Seleção de Lotes &amp; Envio no WhatsApp</h4>
+                        <p class="text-slate-300 leading-relaxed">O interessado escolhe os ingressos ou reservas, preenche o nome e envia o resumo direto para o WhatsApp da casa para combinar ou confirmar.</p>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="fecharModalDuvidas()" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-extrabold py-3 rounded-xl text-xs shadow-lg shadow-blue-600/20 transition">
+                Entendido
+            </button>
+        </div>
+    </div>
+
+    <!-- PÁGINA PARA CASAS / EVENTOS (R$ 30 POR DATA + 1º TESTE GRÁTIS) -->
+    <section id="tela-pagina-parceiros" class="hidden max-w-2xl mx-auto w-full px-3.5 sm:px-5 py-5 sm:py-8 flex-grow">
+        <div class="mb-4 flex items-center justify-between gap-2">
+            <button type="button" onclick="fecharPaginaParceiros()" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-200 hover:text-emerald-400 bg-slate-900/95 hover:bg-slate-800 border border-slate-800 px-3.5 py-2 rounded-xl shadow-sm transition">
+                <i class="fa-solid fa-arrow-left"></i> Voltar para a Vitrine
+            </button>
+            <span class="text-[11px] font-extrabold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-3 py-1.5 rounded-xl">
+                Sem Mensalidade
+            </span>
+        </div>
+
+        <div class="glow-card-parceiro bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 rounded-3xl overflow-hidden">
+            <!-- BANNER CHAMATIVO -->
+            <div class="bg-gradient-to-br from-blue-600/30 via-indigo-950 to-slate-950 text-white px-5 py-7 sm:p-8 text-center border-b border-slate-800/90 relative overflow-hidden">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 flex items-center justify-center text-lg mx-auto mb-3 shadow-lg shadow-emerald-500/25">
+                    <i class="fa-solid fa-crown"></i>
+                </div>
+                <span class="inline-flex items-center gap-1.5 bg-amber-400 text-slate-950 font-black text-[10px] uppercase tracking-wider px-3.5 py-1 rounded-full mb-3 shadow-sm">
+                    <i class="fa-solid fa-bolt text-[9px]"></i> 1º Evento Grátis de Teste • Depois R$ 30 / Data
+                </span>
+                <h1 class="text-xl sm:text-2xl font-black tracking-tight text-white leading-snug">
+                    Sua Casa na Vitrine de Blumenau com Link Próprio
+                </h1>
+                <p class="text-slate-300 text-xs sm:text-sm mt-2 max-w-md mx-auto leading-relaxed">
+                    Teste seu <strong class="text-white">1º evento de graça</strong> e, quando quiser publicar outras datas, pague apenas <strong class="text-emerald-400 font-extrabold">R$ 30 por data</strong>.
+                </p>
+
+                <!-- FAIXA RÁPIDA DE DESTAQUE -->
+                <div class="mt-4 inline-flex flex-wrap items-center justify-center gap-2 text-[11px] font-bold">
+                    <span class="bg-slate-950/75 border border-slate-700/80 text-emerald-300 px-3 py-1 rounded-full">
+                        <i class="fa-solid fa-check mr-1"></i> 1º teste grátis
+                    </span>
+                    <span class="bg-slate-950/75 border border-slate-700/80 text-blue-200 px-3 py-1 rounded-full">
+                        <i class="fa-solid fa-tag mr-1"></i> R$ 30 por data
+                    </span>
+                    <span class="bg-slate-950/75 border border-slate-700/80 text-amber-300 px-3 py-1 rounded-full">
+                        <i class="fa-brands fa-whatsapp mr-1"></i> Pedidos no WhatsApp
+                    </span>
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-7 space-y-5">
+                <!-- CARDS DE BENEFÍCIOS -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div class="bg-gradient-to-br from-emerald-950/45 via-slate-950 to-slate-950 border border-emerald-500/25 hover:border-emerald-400/50 rounded-2xl p-4 flex items-start gap-3.5 transition shadow-sm">
+                        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-slate-950 flex items-center justify-center text-base shrink-0 shadow-md shadow-emerald-500/20">
+                            <i class="fa-brands fa-whatsapp"></i>
+                        </div>
+                        <div class="min-w-0 space-y-1">
+                            <h3 class="font-extrabold text-white text-sm leading-snug">Pedidos &amp; Reservas no WhatsApp</h3>
+                            <p class="text-slate-300 text-[11px] leading-relaxed">O público monta a seleção de lotes e manda o resumo pronto direto no WhatsApp da casa.</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-gradient-to-br from-blue-950/45 via-slate-950 to-slate-950 border border-blue-500/25 hover:border-blue-400/50 rounded-2xl p-4 flex items-start gap-3.5 transition shadow-sm">
+                        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-400 to-indigo-600 text-white flex items-center justify-center text-base shrink-0 shadow-md shadow-blue-500/20">
+                            <i class="fa-solid fa-share-nodes"></i>
+                        </div>
+                        <div class="min-w-0 space-y-1">
+                            <h3 class="font-extrabold text-white text-sm leading-snug">Vitrine + Link de Stories</h3>
+                            <p class="text-slate-300 text-[11px] leading-relaxed">Aparece na agenda de Blumenau e gera link direto da casa e da data para stories e WhatsApp.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FORMULÁRIO DE ATIVAÇÃO -->
+                <form onsubmit="solicitarEventoCasa(event)" class="bg-slate-950/95 border border-emerald-500/25 rounded-2xl p-4 sm:p-6 space-y-4 shadow-inner">
+                    <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-800/90">
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 block">Comece Agora</span>
+                            <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2 mt-0.5">
+                                Ativar 1º Evento Grátis de Teste
+                            </h3>
+                        </div>
+                        <span class="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-extrabold px-2.5 py-1 rounded-full shrink-0">
+                            R$ 30 / data depois
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block text-[11px] font-extrabold text-slate-200 mb-1.5">
+                                <i class="fa-solid fa-store text-emerald-400 mr-1"></i> Casa / Local *
+                            </label>
+                            <input type="text" id="reqCasaNome" required placeholder="Ex: Rancho do Sonéca" class="w-full rounded-xl border border-slate-800 px-3.5 py-2.5 text-xs bg-slate-900 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-emerald-400 transition">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-extrabold text-slate-200 mb-1.5">
+                                <i class="fa-solid fa-calendar-day text-blue-400 mr-1"></i> Nome do Evento / Data *
+                            </label>
+                            <input type="text" id="reqEventoNome" required placeholder="Ex: Baile de Sexta - 18/12" class="w-full rounded-xl border border-slate-800 px-3.5 py-2.5 text-xs bg-slate-900 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-emerald-400 transition">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block text-[11px] font-extrabold text-slate-200 mb-1.5">
+                                <i class="fa-brands fa-whatsapp text-emerald-400 mr-1"></i> WhatsApp da Casa *
+                            </label>
+                            <input type="text" id="reqWhatsCasa" required placeholder="(47) 99999-9999" class="w-full rounded-xl border border-slate-800 px-3.5 py-2.5 text-xs bg-slate-900 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-emerald-400 transition">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-extrabold text-slate-200 mb-1.5">
+                                <i class="fa-solid fa-qrcode text-blue-400 mr-1"></i> Chave Pix da Casa *
+                            </label>
+                            <input type="text" id="reqPixCasa" required placeholder="pix@casanoturna.com.br" class="w-full rounded-xl border border-slate-800 px-3.5 py-2.5 text-xs bg-slate-900 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-emerald-400 transition">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-black py-3.5 px-4 rounded-2xl text-xs sm:text-sm shadow-xl shadow-emerald-500/25 transition flex items-center justify-center gap-2 active:scale-[0.99]">
+                        <i class="fa-brands fa-whatsapp text-base"></i> Solicitar Evento Teste Grátis no WhatsApp
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- CABEÇALHO ESCURO -->
+    <header id="site-header" class="bg-gradient-to-r from-blue-950 via-indigo-950 to-slate-900 border-b border-slate-800 text-white pt-6 pb-6 px-3 shadow-lg relative">
+        <div class="max-w-4xl mx-auto flex items-center justify-between mb-3 px-1">
+            <button onclick="abrirMenuLateral()" class="w-10 h-10 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-white border border-slate-700/70 flex items-center justify-center transition">
+                <i class="fa-solid fa-bars text-base"></i>
+            </button>
+            <div class="inline-flex items-center gap-2 bg-slate-900/80 px-3 py-1 rounded-full text-xs font-semibold border border-slate-700/70">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Agenda de Eventos de Blumenau - SC
+            </div>
+            <div class="w-10"></div>
+        </div>
+        <div class="max-w-4xl mx-auto text-center">
+            <h1 class="text-2xl md:text-4xl font-extrabold tracking-tight">
+                <i class="fa-solid fa-ticket text-emerald-400 mr-1.5"></i>
+                <span class="text-white">Acha</span><span class="text-emerald-400">Blumenau</span>
+                <span class="text-blue-200 text-lg font-semibold">Eventos</span>
+            </h1>
+            <p class="text-slate-300 text-xs md:text-base mt-1 font-medium max-w-md mx-auto">
+                Confira eventos, casas e lotes em Blumenau com link direto e envio no WhatsApp.
+            </p>
+        </div>
+        <div class="max-w-4xl mx-auto mt-5 flex items-center justify-center gap-2 py-1 px-1 overflow-x-auto no-scrollbar">
+            <button onclick="mudarAbaPublica('vitrine')" id="tab-vitrine" class="bg-emerald-500 text-slate-950 font-extrabold px-4 py-2 rounded-xl text-xs shadow-md transition-all flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                <i class="fa-solid fa-calendar-days"></i> Vitrine
+            </button>
+            <button onclick="mudarAbaPublica('favoritos')" id="tab-favoritos" class="bg-slate-900 hover:bg-slate-800 text-slate-200 font-semibold px-4 py-2 rounded-xl text-xs transition-all flex items-center gap-1.5 border border-slate-800 shrink-0 whitespace-nowrap">
+                <i class="fa-solid fa-heart"></i> Favoritos <span id="fav-count-badge" class="bg-red-500 text-white text-[10px] px-1.5 py-0.2 rounded-full ml-0.5 hidden">0</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main id="site-main-content" class="max-w-4xl mx-auto w-full px-4 sm:px-6 mt-4 mb-20 flex-grow">
+
+        <!-- VITRINE -->
+        <div id="conteudo-vitrine">
+            <div class="bg-slate-900 rounded-2xl shadow-lg p-3 md:p-4 mb-4 border border-slate-800">
+                <div class="relative flex items-center">
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 text-slate-400 text-lg"></i>
+                    <input type="text" id="search-input" oninput="filtrarEventos()" placeholder="Busque por show, baile, casa ou bairro em Blumenau..." class="w-full pl-11 pr-10 py-3 bg-slate-950 border border-slate-800 rounded-xl text-sm md:text-base text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all">
+                    <button id="clear-search" onclick="limparBusca()" class="hidden absolute right-3 text-slate-400 hover:text-white p-1">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- FILTROS DE ESTILO / CATEGORIA -->
+            <div class="px-1 mb-1">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Estilos & Eventos</span>
+            </div>
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-2 px-1 mb-3">
+                <button onclick="filtrarCategoria('todas')" class="cat-pill px-3.5 py-1.5 rounded-full border border-blue-500 bg-blue-600 text-white transition-all font-bold text-xs flex-shrink-0 shadow-sm" data-cat="todas">
+                    <i class="fa-solid fa-border-all mr-1"></i> Todos
+                </button>
+                <button onclick="filtrarCategoria('Baile & Sertanejo')" class="cat-pill px-3.5 py-1.5 rounded-full border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800 transition-all font-semibold text-xs flex-shrink-0" data-cat="Baile & Sertanejo">Baile & Sertanejo</button>
+                <button onclick="filtrarCategoria('Eletrônica & Club')" class="cat-pill px-3.5 py-1.5 rounded-full border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800 transition-all font-semibold text-xs flex-shrink-0" data-cat="Eletrônica & Club">Eletrônica & Club</button>
+                <button onclick="filtrarCategoria('Shows & Bandas')" class="cat-pill px-3.5 py-1.5 rounded-full border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800 transition-all font-semibold text-xs flex-shrink-0" data-cat="Shows & Bandas">Shows & Bandas</button>
+                <button onclick="filtrarCategoria('Lounge & Tabacaria')" class="cat-pill px-3.5 py-1.5 rounded-full border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800 transition-all font-semibold text-xs flex-shrink-0" data-cat="Lounge & Tabacaria">Lounge & Tabacaria</button>
+            </div>
+
+            <!-- CASAS PARCEIRAS -->
+            <div class="mb-6">
+                <div class="flex items-center justify-between mb-3 px-1">
+                    <h2 class="text-xs uppercase tracking-wider font-extrabold text-slate-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-champagne-glasses text-emerald-400"></i> Casas & Locais em Blumenau
+                    </h2>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5" id="container-casas-parceiras"></div>
+
+                                <div class="mt-4">
+                    <div onclick="abrirPaginaParceiros()" class="card-transition bg-gradient-to-br from-blue-950/90 via-indigo-950/90 to-slate-900 hover:from-blue-900/90 hover:via-indigo-900/90 hover:to-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-lg hover:shadow-xl cursor-pointer border border-blue-500/25 hover:border-emerald-400/40 space-y-2.5">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-9 h-9 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-amber-400 text-sm shrink-0">
+                                    <i class="fa-solid fa-crown"></i>
+                                </div>
+                                <span class="bg-amber-400 text-slate-950 font-black text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full whitespace-nowrap truncate">
+                                    1º Evento Grátis • Depois R$ 30/Data
+                                </span>
+                            </div>
+                            <span class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs px-3.5 py-2 rounded-xl shrink-0 whitespace-nowrap shadow-sm inline-flex items-center gap-1.5 transition">
+                                <span>Ver Plano</span>
+                                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                            </span>
+                        </div>
+
+                        <div class="space-y-1 pt-0.5">
+                            <h3 class="font-extrabold text-sm sm:text-base text-white leading-snug">
+                                Tem casa de shows, baile ou lounge em Blumenau?
+                            </h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                Link direto da data para stories/WhatsApp, presença na vitrine e envio direto no WhatsApp da casa.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+
+            <div class="flex items-center justify-between gap-2 mb-3 px-1 mt-4">
+                <h2 class="text-xs uppercase tracking-wider font-extrabold text-slate-400" id="resultados-count">Eventos disponíveis</h2>
+                <select id="sort-select" onchange="filtrarEventos()" class="bg-slate-900 border border-slate-800 text-slate-200 text-[11px] font-bold rounded-lg px-2.5 py-1.5 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                    <option value="data">Próximas Datas</option>
+                    <option value="menor-preco">Menor Valor</option>
+                    <option value="maior-preco">Maior Valor</option>
+                </select>
+            </div>
+
+            <div id="lista-eventos" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+        </div>
+
+        <!-- PÁGINA / SEÇÃO NATIVA DO PERFIL DA CASA -->
+        <div id="conteudo-casa-detalhe" class="hidden space-y-6 pt-1">
+            <div class="flex items-center justify-between gap-2">
+                <button onclick="mudarAbaPublica('vitrine')" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-200 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 px-3.5 py-2 rounded-xl transition">
+                    <i class="fa-solid fa-arrow-left"></i> Vitrine
+                </button>
+                <div class="flex items-center gap-2">
+                    <a id="casa-det-whats-btn" href="#" target="_blank" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-950 bg-emerald-400 hover:bg-emerald-300 px-3.5 py-2 rounded-xl transition shadow-sm">
+                        <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp
+                    </a>
+                    <button onclick="copiarLinkCasaAtual()" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-200 bg-slate-900 hover:bg-slate-800 border border-slate-800 px-3.5 py-2 rounded-xl transition">
+                        <i class="fa-solid fa-link text-slate-400"></i> Link
+                    </button>
+                </div>
+            </div>
+
+            <!-- LOGO GRANDE COM FADE / APAGADO NAS BORDAS -->
+            <div id="casa-det-midia" class="w-full h-72 sm:h-80 relative overflow-hidden"></div>
+
+            <!-- IDENTIDADE -->
+            <div class="space-y-2.5 px-1">
+                <div class="flex items-center justify-between gap-2 text-xs text-slate-400 font-semibold flex-wrap">
+                    <span id="casa-det-estilo" class="inline-flex items-center gap-1.5 text-emerald-400 font-extrabold uppercase tracking-wider text-[11px] bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-full">Estilo</span>
+                    <span id="casa-det-info" class="text-slate-300">Abertura 20h</span>
+                </div>
+                <h2 id="casa-det-nome" class="titulo-casa-ponta text-3xl sm:text-4xl font-black tracking-tight leading-none pt-1">Nome da Casa</h2>
+                <div class="w-24 h-1 rounded-full bg-gradient-to-r from-emerald-400 via-blue-500 to-transparent"></div>
+                <p id="casa-det-desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed pt-1"></p>
+            </div>
+
+            <!-- ENDEREÇO + MAPA -->
+            <div class="border-t border-slate-800/80 pt-5 px-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="min-w-0 space-y-0.5">
+                    <p id="casa-det-endereco-rua" class="text-xs sm:text-sm font-bold text-white">Rua, número</p>
+                    <p id="casa-det-endereco-detalhe" class="text-xs text-slate-400">Bairro • Blumenau - SC</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a id="casa-det-mapa-btn" href="#" target="_blank" class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition">
+                        <i class="fa-solid fa-map-location-dot"></i> Abrir no Mapa
+                    </a>
+                    <button type="button" onclick="copiarEnderecoCasaAtual()" class="inline-flex items-center justify-center bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs w-9 h-9 rounded-xl transition" title="Copiar endereço">
+                        <i class="fa-regular fa-copy"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- DADOS ESSENCIAIS EM LINHAS SIMPLES -->
+            <div class="border-t border-slate-800/80 pt-5 px-1 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div class="space-y-1">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">Horários</span>
+                    <div id="casa-det-horarios-lista" class="text-slate-300 space-y-0.5"></div>
+                </div>
+                <div class="space-y-1">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">Contato & Serviços</span>
+                    <div id="casa-det-atendimento-lista" class="text-slate-300 space-y-0.5"></div>
+                </div>
+            </div>
+
+            <!-- PRÓXIMAS DATAS -->
+            <div class="border-t border-slate-800/80 pt-5 px-1 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-xs uppercase font-extrabold text-slate-300 tracking-wider">Próximas Datas</h3>
+                    <span id="casa-det-qtd-badge" class="text-xs font-bold text-emerald-400">0 datas ativas</span>
+                </div>
+                <div id="casa-det-eventos" class="space-y-3"></div>
+            </div>
+        </div>
+
+        <!-- FAVORITOS -->
+        <div id="conteudo-favoritos" class="hidden space-y-6">
+            <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 shadow-sm">
+                <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-heart text-red-500"></i> Eventos Favoritos
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">Seus eventos salvos para acessar rápido.</p>
+            </div>
+            <div id="lista-favoritos" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+        </div>
+
+        <!-- PERFIL / LINK DIRETO DO EVENTO (CLEAN & MINIMALISTA) -->
+        <div id="conteudo-evento-detalhe" class="hidden space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <button onclick="mudarAbaPublica('vitrine')" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-200 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 px-3.5 py-2 rounded-xl transition">
+                    <i class="fa-solid fa-arrow-left"></i> Vitrine
+                </button>
+                <button onclick="copiarLinkEventoAtual()" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-200 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 px-3.5 py-2 rounded-xl transition">
+                    <i class="fa-solid fa-link text-blue-400"></i> Copiar Link
+                </button>
+            </div>
+
+            <div class="bg-slate-900 rounded-3xl border border-slate-800/90 shadow-xl overflow-hidden">
+                <!-- BANNER LIMPO -->
+                <div class="w-full h-44 sm:h-56 bg-slate-950 relative overflow-hidden">
+                    <img id="ev-det-foto" src="" alt="" onerror="this.src='https://images.unsplash.com/photo-1514525253161-7a46d19cd819?q=80&w=600&auto=format&fit=crop'" class="capa-perfil-fade w-full h-full object-cover">
+                    <div class="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-slate-900 to-transparent pointer-events-none"></div>
+                    <div class="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
+                        <span id="ev-det-data-badge" class="bg-slate-950/85 backdrop-blur-md text-emerald-300 border border-slate-700/70 text-[11px] font-extrabold px-3 py-1 rounded-full">
+                            Data
+                        </span>
+                        <button type="button" id="ev-det-fav-btn" onclick="toggleFavoritoDetalheEvento()" aria-label="Favoritar evento" class="w-9 h-9 rounded-full bg-slate-950/85 backdrop-blur-md border border-slate-700/70 hover:bg-slate-900 flex items-center justify-center transition">
+                            <i id="ev-det-fav-icon" class="fa-regular fa-heart text-sm text-slate-200"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- CORPO DO EVENTO -->
+                <div class="p-5 sm:p-6 space-y-5">
+                    <div class="space-y-1.5">
+                        <button type="button" id="ev-det-casa-btn" onclick="abrirCasaDoEventoAtual()" class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-400 hover:text-emerald-300 transition">
+                            <span id="ev-det-casa-texto">Casa • Bairro</span>
+                            <i class="fa-solid fa-chevron-right text-[9px] opacity-80"></i>
+                        </button>
+                        <h2 id="ev-det-titulo" class="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-snug">Título do Evento</h2>
+                        <p id="ev-det-desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed pt-0.5"></p>
+                    </div>
+
+                    <!-- LOTES LIMPOS -->
+                    <div class="border-t border-slate-800 pt-4 space-y-2.5">
+                        <h3 class="text-xs uppercase font-extrabold text-slate-400 tracking-wider">Ingressos & Reservas</h3>
+                        <div id="ev-det-lotes" class="space-y-2.5"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- RODAPÉ ELEGANTE & CLEAN -->
+    <footer class="relative bg-slate-950 text-slate-400 pt-10 pb-10 px-4 sm:px-6 mt-auto overflow-hidden">
+        <div class="h-px w-full bg-gradient-to-r from-transparent via-emerald-400/50 to-transparent mb-8"></div>
+
+        <div class="max-w-4xl mx-auto space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+                <div class="space-y-1.5 text-left">
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs">
+                            <i class="fa-solid fa-ticket"></i>
+                        </span>
+                        <h3 class="text-white font-black text-base tracking-tight">
+                            Acha<span class="text-emerald-400">Blumenau</span> <span class="text-blue-200 font-semibold text-sm">Eventos</span>
+                        </h3>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-full">
+                            Blumenau • SC
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed max-w-md">
+                        Agenda local, link direto por data para stories e envio da seleção direto no WhatsApp da casa.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button onclick="mudarAbaPublica('vitrine')" class="bg-slate-900/90 hover:bg-slate-800 text-slate-100 text-xs font-bold px-3.5 py-2.5 rounded-xl border border-slate-800 hover:border-slate-700 transition inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-calendar-days text-emerald-400 text-[11px]"></i> Vitrine
+                    </button>
+                    <button onclick="abrirModalDuvidas()" class="bg-slate-900/90 hover:bg-slate-800 text-slate-300 text-xs font-bold px-3.5 py-2.5 rounded-xl border border-slate-800 hover:border-slate-700 transition inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-info text-blue-400 text-[11px]"></i> Como Funciona
+                    </button>
+                    <button onclick="abrirPaginaParceiros()" class="bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-slate-950 text-xs font-black px-4 py-2.5 rounded-xl transition shadow-lg shadow-emerald-500/20 inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-bolt text-[11px]"></i> R$ 30 / Data
+                    </button>
+                </div>
+            </div>
+
+            <div class="border-t border-slate-800/70 pt-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500 text-center sm:text-left">
+                <span>© 2026 Acha Blumenau Eventos</span>
+                <span class="text-slate-400">1º evento grátis de teste • R$ 30 por data publicada</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- FIREBASE SDK (COMPAT PARA NAVEGADOR / ARQUIVO ESTÁTICO) -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCSCQfE2gU2Ik9x_ENDu8FWjReDOclB-cA",
+            authDomain: "acha-blumenau-eventos.firebaseapp.com",
+            projectId: "acha-blumenau-eventos",
+            storageBucket: "acha-blumenau-eventos.firebasestorage.app",
+            messagingSenderId: "686727932035",
+            appId: "1:686727932035:web:7065b49fdb00dc8b5a93b6",
+            measurementId: "G-TDJ9NRY9DF"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        const FOTO_FALLBACK_FESTA = 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?q=80&w=600&auto=format&fit=crop';
+
+        const CASAS_BLUMENAU = [
+            {
+                id: 'rancho-soneca',
+                nome: 'Rancho do Sonéca',
+                bairro: 'Itoupavazinha',
+                regiaoLabel: 'Itoupavazinha • Blumenau',
+                estilo: 'Baile & Sertanejo',
+                whats: '5547997428712',
+                telefoneDisplay: '(47) 99742-8712 • (47) 99108-1721',
+                horario: 'Abertura 20h',
+                enderecoRua: 'Rua Dr. Pedro Zimmermann, 1951 — Galpão',
+                enderecoCidadeCep: 'Itoupavazinha, Blumenau - SC • CEP 89066-000',
+                mapaQuery: 'Rua Dr. Pedro Zimmermann, 1951, Itoupavazinha, Blumenau - SC',
+                horariosDetalhe: [
+                    'Sex e Sáb: 20h às 04h30',
+                    'Domingo: 18h às 03h'
+                ],
+                atendimentoDetalhe: [
+                    'Fone: (47) 99742-8712 / (47) 99108-1721',
+                    'Mesas, listas e atendimento via WhatsApp'
+                ],
+                descricao: 'Casa tradicional de baile e sertanejo em Blumenau desde 2013, com bandas ao vivo, noites temáticas, reservas de mesa e domingueiras.',
+                logo: 'https://i.imgur.com/aJmKR35.jpeg'
+            },
+            {
+                id: 'alive-music-club',
+                nome: 'Alive Music Club',
+                bairro: 'Centro',
+                regiaoLabel: 'Centro • Blumenau',
+                estilo: 'Eletrônica & Club',
+                whats: '5547999990002',
+                telefoneDisplay: '(47) 99999-0002',
+                horario: 'Abertura 22h',
+                enderecoRua: 'Rua 15 de Novembro, 1200 — Centro',
+                enderecoCidadeCep: 'Centro, Blumenau - SC • CEP 89010-001',
+                mapaQuery: 'Rua 15 de Novembro, 1200, Centro, Blumenau - SC',
+                horariosDetalhe: [
+                    'Sexta: 22h às 04h',
+                    'Sábado: 22h às 05h'
+                ],
+                atendimentoDetalhe: [
+                    'Fone: (47) 99999-0002',
+                    'Pista, área VIP e atendimento via WhatsApp'
+                ],
+                descricao: 'Club no Centro de Blumenau focado em música eletrônica, pista iluminada e line-ups especiais.',
+                logo: ''
+            },
+            {
+                id: 'bailao-do-salto',
+                nome: 'Bailão do Salto',
+                bairro: 'Salto',
+                regiaoLabel: 'Salto • Blumenau',
+                estilo: 'Shows & Bandas',
+                whats: '5547999990003',
+                telefoneDisplay: '(47) 99999-0003',
+                horario: 'Abertura 19h',
+                enderecoRua: 'Rua Johann Sachse, 850 — Salto',
+                enderecoCidadeCep: 'Salto, Blumenau - SC • CEP 89031-000',
+                mapaQuery: 'Rua Johann Sachse, 850, Salto, Blumenau - SC',
+                horariosDetalhe: [
+                    'Sábado: 20h às 03h30',
+                    'Domingo: 19h às 02h'
+                ],
+                atendimentoDetalhe: [
+                    'Fone: (47) 99999-0003',
+                    'Shows de bandas, lista e WhatsApp'
+                ],
+                descricao: 'Ponto de encontro no bairro Salto com shows de bandas, domingueiras e ambiente animado.',
+                logo: ''
+            },
+            {
+                id: 'hollywood-tabacaria',
+                nome: 'Hollywood Tabacaria',
+                bairro: 'Velha',
+                regiaoLabel: 'Velha • Blumenau',
+                estilo: 'Lounge & Tabacaria',
+                whats: '5547999990004',
+                telefoneDisplay: '(47) 99999-0004',
+                horario: 'Abertura 21h',
+                enderecoRua: 'Rua Alameda Rio Branco, 420 — Velha',
+                enderecoCidadeCep: 'Velha, Blumenau - SC • CEP 89036-001',
+                mapaQuery: 'Rua Alameda Rio Branco, 420, Velha, Blumenau - SC',
+                horariosDetalhe: [
+                    'Qui a Sáb: 21h às 03h',
+                    'Domingo: 20h às 01h'
+                ],
+                atendimentoDetalhe: [
+                    'Fone: (47) 99999-0004',
+                    'Reservas de lounge e atendimento via WhatsApp'
+                ],
+                descricao: 'Lounge na Velha com sessões especiais, som ao vivo e reservas antecipadas.',
+                logo: ''
+            }
+        ];
+
+        const EVENTOS_DATA = [
+            {
+                id: 'ev-corpo-alma-rancho',
+                casaId: 'rancho-soneca',
+                titulo: 'Corpo e Alma + Sonéca Show',
+                dataLabel: 'Sex, 11/12 • 20h',
+                categoria: 'Baile & Sertanejo',
+                foto: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?q=80&w=600&auto=format&fit=crop',
+                descricao: 'Noite especial no Rancho do Sonéca com bandas ao vivo e envio da seleção direto pelo WhatsApp.',
+                lotes: [
+                    { id: 'ant-30', nome: 'Ingresso Antecipado', preco: 30.00, detalhe: 'Garantia antecipada com a casa' },
+                    { id: 'lista-15', nome: 'Lista / Reserva Antecipada', preco: 15.00, detalhe: 'Nome para reserva antecipada' }
+                ]
+            },
+            {
+                id: 'ev-juliano-dalle-rancho',
+                casaId: 'rancho-soneca',
+                titulo: 'Juliano Dalle — Baile de Sábado',
+                dataLabel: 'Sáb, 12/12 • 20h',
+                categoria: 'Baile & Sertanejo',
+                foto: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=600&auto=format&fit=crop',
+                descricao: 'Sábado de baile completo no Rancho do Sonéca com Juliano Dalle e pista liberada.',
+                lotes: [
+                    { id: 'ant-35', nome: 'Ingresso Antecipado', preco: 35.00, detalhe: 'Acesso antecipado com a casa' },
+                    { id: 'mesa-120', nome: 'Reserva de Mesa (4 lugares)', preco: 120.00, detalhe: 'Mesa reservada direto pelo WhatsApp' }
+                ]
+            },
+            {
+                id: 'ev-alive-club-night',
+                casaId: 'alive-music-club',
+                titulo: 'Alive Club Night — House & Tech',
+                dataLabel: 'Sáb, 12/12 • 22h',
+                categoria: 'Eletrônica & Club',
+                foto: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?q=80&w=600&auto=format&fit=crop',
+                descricao: 'Noite de pista no Alive Music Club com line-up residente e convidados.',
+                lotes: [
+                    { id: 'pista-40', nome: 'Pista Antecipada', preco: 40.00, detalhe: 'Entrada antecipada na pista' },
+                    { id: 'vip-60', nome: 'Área VIP', preco: 60.00, detalhe: 'Acesso à área VIP' }
+                ]
+            },
+            {
+                id: 'ev-bailao-salto-domingo',
+                casaId: 'bailao-do-salto',
+                titulo: 'Domingueira do Bailão do Salto',
+                dataLabel: 'Dom, 13/12 • 19h',
+                categoria: 'Shows & Bandas',
+                foto: 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?q=80&w=600&auto=format&fit=crop',
+                descricao: 'Clássico de domingo no Bailão do Salto com bandas da região e ambiente descontraído.',
+                lotes: [
+                    { id: 'ant-25', nome: 'Ingresso Antecipado', preco: 25.00, detalhe: 'Entrada antecipada com a casa' }
+                ]
+            },
+            {
+                id: 'ev-hollywood-lounge-sexta',
+                casaId: 'hollywood-tabacaria',
+                titulo: 'Lounge Session & Hookah',
+                dataLabel: 'Sex, 11/12 • 21h',
+                categoria: 'Lounge & Tabacaria',
+                foto: 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?q=80&w=600&auto=format&fit=crop',
+                descricao: 'Encontro de sexta na Hollywood Tabacaria com som ao vivo, drinks e reserva de lounge.',
+                lotes: [
+                    { id: 'lounge-20', nome: 'Entrada / Reserva Lounge', preco: 20.00, detalhe: 'Reserva e confirmação com a casa' }
+                ]
+            }
+        ];
+
+        let categoriaAtiva = 'todas';
+        let casaDetalheId = CASAS_BLUMENAU[0].id;
+        let eventoDetalheId = EVENTOS_DATA[0].id;
+        let favoritosIds = JSON.parse(localStorage.getItem('ab_ev_favs') || '[]');
+        let sacola = JSON.parse(localStorage.getItem('ab_ev_sacola') || '{"eventoId":"","eventoTitulo":"","casaId":"","items":[]}');
+
+        function normalizarCasa(docId, data) {
+            return {
+                id: docId,
+                nome: data.nome || 'Casa em Blumenau',
+                bairro: data.bairro || 'Centro',
+                regiaoLabel: data.regiaoLabel || `${data.bairro || 'Centro'} • Blumenau`,
+                estilo: data.estilo || 'Eventos',
+                whats: String(data.whats || '').replace(/\D/g, ''),
+                telefoneDisplay: data.telefoneDisplay || '',
+                horario: data.horario || 'Abertura 20h',
+                enderecoRua: data.enderecoRua || '',
+                enderecoCidadeCep: data.enderecoCidadeCep || 'Blumenau - SC',
+                mapaQuery: data.mapaQuery || `${data.enderecoRua || ''}, ${data.bairro || ''}, Blumenau - SC`,
+                horariosDetalhe: Array.isArray(data.horariosDetalhe) ? data.horariosDetalhe : [],
+                atendimentoDetalhe: Array.isArray(data.atendimentoDetalhe) ? data.atendimentoDetalhe : [],
+                descricao: data.descricao || '',
+                logo: data.logo || ''
+            };
+        }
+
+        function normalizarEvento(docId, data) {
+            const lotes = Array.isArray(data.lotes) && data.lotes.length
+                ? data.lotes.map((l, i) => ({
+                    id: l.id || `lote-${i}`,
+                    nome: l.nome || 'Ingresso',
+                    preco: Number(l.preco || 0),
+                    detalhe: l.detalhe || ''
+                }))
+                : [{ id: 'padrao', nome: 'Entrada / Reserva', preco: Number(data.preco || 0), detalhe: 'Atendimento direto com a casa' }];
+
+            return {
+                id: docId,
+                casaId: data.casaId || '',
+                titulo: data.titulo || 'Evento',
+                dataLabel: data.dataLabel || '',
+                categoria: data.categoria || 'Shows & Bandas',
+                foto: data.foto || FOTO_FALLBACK_FESTA,
+                descricao: data.descricao || '',
+                lotes
+            };
+        }
+
+        async function carregarDadosFirestore() {
+            try {
+                const [casasSnap, eventosSnap] = await Promise.all([
+                    db.collection('casas').get(),
+                    db.collection('eventos').get()
+                ]);
+
+                if (!casasSnap.empty) {
+                    const casasFirestore = casasSnap.docs.map(doc => normalizarCasa(doc.id, doc.data()));
+                    CASAS_BLUMENAU.splice(0, CASAS_BLUMENAU.length, ...casasFirestore);
+                    casaDetalheId = CASAS_BLUMENAU[0].id;
+                }
+
+                if (!eventosSnap.empty) {
+                    const eventosFirestore = eventosSnap.docs.map(doc => normalizarEvento(doc.id, doc.data()));
+                    EVENTOS_DATA.splice(0, EVENTOS_DATA.length, ...eventosFirestore);
+                    eventoDetalheId = EVENTOS_DATA[0].id;
+                }
+            } catch (err) {
+                console.warn('Firestore indisponível ou sem permissão no momento; usando dados locais:', err);
+            }
+
+            renderizarCasasParceiras();
+            filtrarEventos();
+            atualizarBadgesTopo();
+            atualizarBotaoFlutuante();
+            abrirRotaInicial();
+        }
+
+        function abrirRotaInicial() {
+            const params = new URLSearchParams(window.location.search);
+            const casaParam = params.get('casa');
+            const evParam = params.get('evento');
+            if (casaParam && CASAS_BLUMENAU.some(c => c.id === casaParam)) {
+                abrirPerfilCasa(casaParam);
+            } else if (evParam && EVENTOS_DATA.some(e => e.id === evParam)) {
+                abrirDetalheEvento(evParam);
+            }
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 3000);
+        }
+
+        function formatBRL(v) {
+            return 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
+        }
+
+        function abrirMenuLateral() {
+            document.getElementById('menu-lateral').classList.remove('-translate-x-full');
+            document.getElementById('overlay-menu').classList.remove('hidden');
+        }
+
+        function fecharMenuLateral() {
+            document.getElementById('menu-lateral').classList.add('-translate-x-full');
+            document.getElementById('overlay-menu').classList.add('hidden');
+        }
+
+        function abrirModalDuvidas() { document.getElementById('modal-duvidas').classList.remove('hidden'); }
+        function fecharModalDuvidas() { document.getElementById('modal-duvidas').classList.add('hidden'); }
+
+        function abrirPaginaParceiros() {
+            document.getElementById('site-header').classList.add('hidden');
+            document.getElementById('site-main-content').classList.add('hidden');
+            document.getElementById('tela-pagina-parceiros').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function fecharPaginaParceiros() {
+            document.getElementById('tela-pagina-parceiros').classList.add('hidden');
+            document.getElementById('site-header').classList.remove('hidden');
+            document.getElementById('site-main-content').classList.remove('hidden');
+        }
+
+        function solicitarEventoCasa(e) {
+            e.preventDefault();
+            const casa = document.getElementById('reqCasaNome').value.trim();
+            const evento = document.getElementById('reqEventoNome').value.trim();
+            const whats = document.getElementById('reqWhatsCasa').value.trim();
+            const pix = document.getElementById('reqPixCasa').value.trim();
+            const msg = `Olá! Quero ativar meu *1º evento grátis de teste* no *Acha Blumenau Eventos* (depois R$ 30/data).\n\n*Casa:* ${casa}\n*Evento/Data:* ${evento}\n*WhatsApp:* ${whats}\n*Chave Pix:* ${pix}`;
+            window.open(`https://wa.me/554797735889?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function mudarAbaPublica(aba) {
+            document.getElementById('conteudo-vitrine').classList.add('hidden');
+            document.getElementById('conteudo-casa-detalhe').classList.add('hidden');
+            document.getElementById('conteudo-favoritos').classList.add('hidden');
+            document.getElementById('conteudo-evento-detalhe').classList.add('hidden');
+
+            document.getElementById('site-header').classList.toggle('hidden', aba === 'casa');
+
+            if (aba === 'vitrine') {
+                document.getElementById('conteudo-vitrine').classList.remove('hidden');
+            } else if (aba === 'casa') {
+                document.getElementById('conteudo-casa-detalhe').classList.remove('hidden');
+            } else if (aba === 'favoritos') {
+                document.getElementById('conteudo-favoritos').classList.remove('hidden');
+                renderizarCardsEventos(EVENTOS_DATA.filter(ev => favoritosIds.includes(ev.id)), 'lista-favoritos');
+            } else if (aba === 'detalhe') {
+                document.getElementById('conteudo-evento-detalhe').classList.remove('hidden');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function selecionarCategoriaMenu(cat) {
+            fecharMenuLateral();
+            mudarAbaPublica('vitrine');
+            filtrarCategoria(cat);
+        }
+
+        function filtrarCategoria(cat) {
+            categoriaAtiva = cat;
+            document.querySelectorAll('.cat-pill').forEach(btn => {
+                const ativo = btn.getAttribute('data-cat') === cat;
+                btn.className = ativo
+                    ? "cat-pill px-3.5 py-1.5 rounded-full border border-blue-500 bg-blue-600 text-white transition-all font-bold text-xs flex-shrink-0 shadow-sm"
+                    : "cat-pill px-3.5 py-1.5 rounded-full border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800 transition-all font-semibold text-xs flex-shrink-0";
+            });
+            filtrarEventos();
+        }
+
+        function limparBusca() {
+            document.getElementById('search-input').value = '';
+            filtrarEventos();
+        }
+
+        function sincronizarIconeFavoritoDetalhe(id) {
+            const isFav = favoritosIds.includes(id);
+            const icon = document.getElementById('ev-det-fav-icon');
+            if (!icon) return;
+            icon.className = isFav ? 'fa-solid fa-heart text-sm text-red-500' : 'fa-regular fa-heart text-sm text-slate-200';
+        }
+
+        function toggleFavorito(e, id) {
+            e.stopPropagation();
+            const idx = favoritosIds.indexOf(id);
+            if (idx > -1) {
+                favoritosIds.splice(idx, 1);
+                showToast('Removido dos favoritos.');
+            } else {
+                favoritosIds.push(id);
+                showToast('Salvo nos favoritos!');
+            }
+            localStorage.setItem('ab_ev_favs', JSON.stringify(favoritosIds));
+            atualizarBadgesTopo();
+            filtrarEventos();
+            sincronizarIconeFavoritoDetalhe(eventoDetalheId);
+            if (!document.getElementById('conteudo-casa-detalhe').classList.contains('hidden')) {
+                abrirPerfilCasa(casaDetalheId);
+            }
+        }
+
+        function toggleFavoritoDetalheEvento() {
+            const idx = favoritosIds.indexOf(eventoDetalheId);
+            if (idx > -1) {
+                favoritosIds.splice(idx, 1);
+                showToast('Removido dos favoritos.');
+            } else {
+                favoritosIds.push(eventoDetalheId);
+                showToast('Salvo nos favoritos!');
+            }
+            localStorage.setItem('ab_ev_favs', JSON.stringify(favoritosIds));
+            atualizarBadgesTopo();
+            filtrarEventos();
+            sincronizarIconeFavoritoDetalhe(eventoDetalheId);
+        }
+
+        function atualizarBadgesTopo() {
+            const favBadge = document.getElementById('fav-count-badge');
+            if (favoritosIds.length > 0) {
+                favBadge.innerText = favoritosIds.length;
+                favBadge.classList.remove('hidden');
+            } else {
+                favBadge.classList.add('hidden');
+            }
+        }
+
+        function renderizarLogoCasa(casa) {
+            const fallbackHtml = `
+                <div class="w-full h-full flex flex-col items-center justify-center text-slate-500 gap-1">
+                    <i class="fa-regular fa-image text-base"></i>
+                    <span class="text-[9px] font-bold uppercase tracking-wider">Logo</span>
+                </div>
+            `;
+            if (!casa.logo) {
+                return fallbackHtml;
+            }
+            return `
+                <img src="${casa.logo}" alt="Logo ${casa.nome}" class="logo-apagada-ponta w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="this.parentElement.innerHTML = \`${fallbackHtml.replace(/`/g, '').replace(/"/g, '&quot;')}\`">
+                <div class="absolute inset-y-0 right-0 w-6 bg-gradient-to-r from-transparent to-slate-900 pointer-events-none"></div>
+            `;
+        }
+
+        function renderizarCasasParceiras() {
+            const box = document.getElementById('container-casas-parceiras');
+            box.innerHTML = CASAS_BLUMENAU.map(c => {
+                const qtdEv = EVENTOS_DATA.filter(e => e.casaId === c.id).length;
+                return `
+                    <div onclick="abrirPerfilCasa('${c.id}')" class="card-transition group bg-slate-900 hover:bg-slate-900/90 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl border border-slate-800 hover:border-blue-500/40 cursor-pointer flex items-stretch">
+                        <div class="w-24 sm:w-28 shrink-0 bg-slate-950 flex items-center justify-center overflow-hidden relative">
+                            ${renderizarLogoCasa(c)}
+                        </div>
+                        <div class="flex-1 min-w-0 flex flex-col justify-between gap-2 p-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-emerald-400">${c.estilo}</span>
+                                    <h3 class="font-extrabold text-white text-sm leading-snug truncate mt-0.5">${c.nome}</h3>
+                                </div>
+                                <span class="bg-blue-950/90 text-blue-300 border border-blue-800/70 text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">
+                                    ${qtdEv} ${qtdEv === 1 ? 'data' : 'datas'}
+                                </span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80 text-[11px] text-slate-400">
+                                <span class="truncate"><i class="fa-solid fa-location-dot text-blue-400 mr-1"></i>${c.bairro} • ${c.horario}</span>
+                                <span class="text-emerald-400 font-bold shrink-0 inline-flex items-center gap-1">
+                                    Perfil <i class="fa-solid fa-arrow-right text-[9px]"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function abrirPerfilCasa(casaId) {
+            const casa = CASAS_BLUMENAU.find(c => c.id === casaId);
+            if (!casa) return;
+            casaDetalheId = casa.id;
+
+            const eventosCasa = EVENTOS_DATA.filter(e => e.casaId === casa.id);
+            const whatsBtn = document.getElementById('casa-det-whats-btn');
+            if (whatsBtn) {
+                const msgCasa = `Olá *${casa.nome}*! Vi o perfil da casa no *Acha Blumenau Eventos* e gostaria de saber mais sobre reservas e próximos eventos.`;
+                whatsBtn.href = `https://wa.me/${casa.whats}?text=${encodeURIComponent(msgCasa)}`;
+            }
+
+            const mapaBtn = document.getElementById('casa-det-mapa-btn');
+            if (mapaBtn) {
+                mapaBtn.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(casa.mapaQuery)}`;
+            }
+
+            document.getElementById('casa-det-midia').innerHTML = casa.logo
+                ? `
+                    <img src="${casa.logo}" alt="Logo ${casa.nome}" class="logo-apagada-ponta w-full h-full object-cover" onerror="this.parentElement.innerHTML='<div class=\\'w-full h-full flex flex-col items-center justify-center text-slate-500 gap-1\\'><i class=\\'fa-regular fa-image text-xl\\'></i><span class=\\'text-[10px] font-bold uppercase tracking-wider\\'>Logo</span></div>'">
+                    <div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-slate-950 via-slate-950/65 to-transparent pointer-events-none"></div>
+                  `
+                : `
+                    <div class="w-full h-full bg-gradient-to-b from-blue-950/40 via-slate-950 to-slate-950 flex flex-col items-center justify-center text-slate-300 gap-2">
+                        <div class="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 text-2xl">
+                            <i class="fa-solid fa-champagne-glasses"></i>
+                        </div>
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">${casa.estilo}</span>
+                    </div>
+                  `;
+
+            document.getElementById('casa-det-estilo').innerText = casa.estilo;
+            document.getElementById('casa-det-info').innerText = `${casa.regiaoLabel || casa.bairro} • ${casa.horario}`;
+            document.getElementById('casa-det-nome').innerText = casa.nome;
+            document.getElementById('casa-det-desc').innerText = casa.descricao;
+
+            document.getElementById('casa-det-endereco-rua').innerText = casa.enderecoRua;
+            document.getElementById('casa-det-endereco-detalhe').innerText = casa.enderecoCidadeCep;
+
+            document.getElementById('casa-det-horarios-lista').innerHTML = (casa.horariosDetalhe || []).map(h => `
+                <p>${h}</p>
+            `).join('');
+
+            document.getElementById('casa-det-atendimento-lista').innerHTML = (casa.atendimentoDetalhe || []).map(a => `
+                <p>${a}</p>
+            `).join('');
+
+            document.getElementById('casa-det-qtd-badge').innerText = `${eventosCasa.length} ${eventosCasa.length === 1 ? 'data ativa' : 'datas ativas'}`;
+
+            renderizarCardsEventos(eventosCasa, 'casa-det-eventos', { singleColumn: true, hideCasaSubline: true });
+            mudarAbaPublica('casa');
+        }
+
+        function copiarEnderecoCasaAtual() {
+            const casa = CASAS_BLUMENAU.find(c => c.id === casaDetalheId);
+            if (!casa) return;
+            const texto = `${casa.nome} — ${casa.enderecoRua}, ${casa.enderecoCidadeCep}`;
+            navigator.clipboard.writeText(texto);
+            showToast('Endereço copiado!');
+        }
+
+        function copiarLinkCasaAtual() {
+            const url = `${window.location.origin}${window.location.pathname}?casa=${casaDetalheId}`;
+            navigator.clipboard.writeText(url);
+            showToast('Link do perfil da casa copiado!');
+        }
+
+        function renderizarCardsEventos(lista, containerId, opts = {}) {
+            const box = document.getElementById(containerId);
+            if (!lista.length) {
+                box.innerHTML = `<div class="${opts.singleColumn ? '' : 'col-span-1 sm:col-span-2'} text-center py-8 text-xs text-slate-400 bg-slate-950/60 rounded-2xl border border-slate-800">Nenhum evento encontrado.</div>`;
+                return;
+            }
+            box.innerHTML = lista.map(ev => {
+                const casa = CASAS_BLUMENAU.find(c => c.id === ev.casaId) || { nome: 'Blumenau', bairro: 'Centro' };
+                const menorPreco = Math.min(...ev.lotes.map(l => l.preco));
+                const isFav = favoritosIds.includes(ev.id);
+                const sublineHtml = opts.hideCasaSubline
+                    ? ''
+                    : `<p class="text-[11px] text-slate-400 truncate mt-0.5"><i class="fa-solid fa-location-dot text-blue-400 mr-1"></i>${casa.nome} • ${casa.bairro}</p>`;
+
+                return `
+                    <div onclick="abrirDetalheEvento('${ev.id}')" class="card-transition group bg-slate-900 hover:bg-slate-900/90 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl border border-slate-800 hover:border-blue-500/40 cursor-pointer flex items-stretch">
+                        <div class="w-24 sm:w-28 shrink-0 bg-slate-950 relative overflow-hidden">
+                            <img src="${ev.foto}" alt="${ev.titulo}" onerror="this.src='${FOTO_FALLBACK_FESTA}'" class="logo-apagada-ponta w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                            <div class="absolute inset-y-0 right-0 w-6 bg-gradient-to-r from-transparent to-slate-900 pointer-events-none"></div>
+                        </div>
+                        <div class="flex-1 min-w-0 flex flex-col justify-between gap-2.5 p-3 sm:p-3.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <span class="inline-block text-[10px] font-bold uppercase tracking-wider text-blue-300">${ev.dataLabel}</span>
+                                    <h3 class="font-extrabold text-white text-sm leading-snug line-clamp-1 mt-0.5">${ev.titulo}</h3>
+                                </div>
+                                <button type="button" onclick="toggleFavorito(event, '${ev.id}')" aria-label="Favoritar" class="w-7 h-7 rounded-lg bg-slate-950 border border-slate-800 hover:border-slate-700 flex items-center justify-center shrink-0 transition">
+                                    <i class="fa-${isFav ? 'solid text-red-500' : 'regular text-slate-400'} fa-heart text-xs"></i>
+                                </button>
+                            </div>
+                            <div class="flex items-center justify-between gap-4 pt-2 border-t border-slate-800/80">
+                                <div class="min-w-0 shrink-0">
+                                    <p class="text-emerald-400 font-extrabold text-xs sm:text-sm leading-tight whitespace-nowrap">A partir de ${formatBRL(menorPreco)}</p>
+                                    ${sublineHtml}
+                                </div>
+                                <span class="bg-slate-800 group-hover:bg-emerald-500 group-hover:text-slate-950 text-slate-100 font-extrabold text-[11px] px-3 py-1.5 rounded-xl shrink-0 whitespace-nowrap transition inline-flex items-center gap-1.5">
+                                    Ver Lotes <i class="fa-solid fa-arrow-right text-[9px]"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filtrarEventos() {
+            const termo = (document.getElementById('search-input').value || '').toLowerCase().trim();
+            document.getElementById('clear-search').classList.toggle('hidden', termo.length === 0);
+            const sort = document.getElementById('sort-select').value;
+
+            let res = EVENTOS_DATA.filter(ev => {
+                const casa = CASAS_BLUMENAU.find(c => c.id === ev.casaId) || { nome: '', bairro: '' };
+                const matchCat = categoriaAtiva === 'todas' || ev.categoria === categoriaAtiva;
+                const matchBusca = !termo ||
+                    ev.titulo.toLowerCase().includes(termo) ||
+                    ev.categoria.toLowerCase().includes(termo) ||
+                    casa.nome.toLowerCase().includes(termo) ||
+                    casa.bairro.toLowerCase().includes(termo);
+                return matchCat && matchBusca;
+            });
+
+            if (sort === 'menor-preco') {
+                res.sort((a, b) => Math.min(...a.lotes.map(l => l.preco)) - Math.min(...b.lotes.map(l => l.preco)));
+            } else if (sort === 'maior-preco') {
+                res.sort((a, b) => Math.max(...b.lotes.map(l => l.preco)) - Math.max(...a.lotes.map(l => l.preco)));
+            }
+
+            document.getElementById('resultados-count').innerText = `${res.length} ${res.length === 1 ? 'evento encontrado' : 'eventos encontrados'}`;
+            renderizarCardsEventos(res, 'lista-eventos');
+        }
+
+        function abrirCasaDoEventoAtual() {
+            const ev = EVENTOS_DATA.find(e => e.id === eventoDetalheId);
+            if (!ev || !ev.casaId) return;
+            abrirPerfilCasa(ev.casaId);
+        }
+
+        function abrirDetalheEvento(id) {
+            const ev = EVENTOS_DATA.find(e => e.id === id);
+            if (!ev) return;
+            eventoDetalheId = ev.id;
+            const casa = CASAS_BLUMENAU.find(c => c.id === ev.casaId) || { nome: 'Blumenau', bairro: 'Centro' };
+
+            const fotoEl = document.getElementById('ev-det-foto');
+            fotoEl.src = ev.foto;
+            fotoEl.alt = ev.titulo;
+            document.getElementById('ev-det-data-badge').innerText = ev.dataLabel;
+            document.getElementById('ev-det-titulo').innerText = ev.titulo;
+            document.getElementById('ev-det-casa-texto').innerText = `${casa.nome} • ${casa.bairro}`;
+            document.getElementById('ev-det-desc').innerText = ev.descricao;
+            sincronizarIconeFavoritoDetalhe(ev.id);
+
+            document.getElementById('ev-det-lotes').innerHTML = ev.lotes.map(lote => {
+                const naSacola = sacola.eventoId === ev.id ? sacola.items.find(i => i.loteId === lote.id) : null;
+                const qtdNoCarrinho = naSacola ? naSacola.qtd : 0;
+
+                return `
+                    <div class="bg-slate-950/90 border ${qtdNoCarrinho > 0 ? 'border-emerald-500/40' : 'border-slate-800'} rounded-2xl p-4 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <h4 class="font-extrabold text-white text-sm leading-snug truncate">${lote.nome}</h4>
+                            <p class="text-[11px] text-slate-400 truncate mt-0.5">${lote.detalhe}</p>
+                            <p class="text-emerald-400 font-extrabold text-sm mt-1">${formatBRL(lote.preco)}</p>
+                        </div>
+                        <button type="button" onclick="adicionarLote('${ev.id}', '${lote.id}')" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold px-3.5 py-2 rounded-xl text-xs shrink-0 whitespace-nowrap transition">
+                            ${qtdNoCarrinho > 0 ? `+ (${qtdNoCarrinho})` : '+ Selecionar'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            mudarAbaPublica('detalhe');
+        }
+
+        function copiarLinkEventoAtual() {
+            const url = `${window.location.origin}${window.location.pathname}?evento=${eventoDetalheId}`;
+            navigator.clipboard.writeText(url);
+            showToast('Link direto do evento copiado!');
+        }
+
+        function adicionarLote(eventoId, loteId) {
+            const ev = EVENTOS_DATA.find(e => e.id === eventoId);
+            const lote = ev?.lotes.find(l => l.id === loteId);
+            if (!ev || !lote) return;
+
+            if (sacola.eventoId && sacola.eventoId !== ev.id) {
+                sacola = { eventoId: ev.id, eventoTitulo: ev.titulo, casaId: ev.casaId, items: [] };
+            } else {
+                sacola.eventoId = ev.id;
+                sacola.eventoTitulo = ev.titulo;
+                sacola.casaId = ev.casaId;
+            }
+
+            const existente = sacola.items.find(i => i.loteId === lote.id);
+            if (existente) {
+                existente.qtd += 1;
+            } else {
+                sacola.items.push({ loteId: lote.id, nome: lote.nome, preco: lote.preco, qtd: 1 });
+            }
+
+            localStorage.setItem('ab_ev_sacola', JSON.stringify(sacola));
+            atualizarBotaoFlutuante();
+            if (!document.getElementById('conteudo-evento-detalhe').classList.contains('hidden') && eventoDetalheId === ev.id) {
+                abrirDetalheEvento(ev.id);
+            }
+            showToast(`${lote.nome} adicionado!`);
+        }
+
+        function atualizarBotaoFlutuante() {
+            const btn = document.getElementById('btn-flutuante-sacola');
+            const qtd = sacola.items.reduce((s, i) => s + i.qtd, 0);
+            if (!qtd) {
+                btn.classList.add('hidden');
+                return;
+            }
+            const total = sacola.items.reduce((s, i) => s + i.preco * i.qtd, 0);
+            document.getElementById('sacola-qtd-badge').innerText = qtd;
+            document.getElementById('sacola-loja-nome-btn').innerText = sacola.eventoTitulo;
+            document.getElementById('sacola-total-btn').innerText = formatBRL(total);
+            btn.classList.remove('hidden');
+        }
+
+        function abrirGavetaCheckout() {
+            renderizarItensSacola();
+            document.getElementById('sacola-drawer-loja').innerText = sacola.eventoTitulo;
+            document.getElementById('gaveta-checkout').classList.remove('translate-x-full');
+            document.getElementById('overlay-sacola').classList.remove('hidden');
+        }
+
+        function fecharGavetaCheckout() {
+            document.getElementById('gaveta-checkout').classList.add('translate-x-full');
+            document.getElementById('overlay-sacola').classList.add('hidden');
+        }
+
+        function renderizarItensSacola() {
+            const box = document.getElementById('lista-itens-sacola');
+            if (!sacola.items.length) {
+                box.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">Nenhum ingresso selecionado.</div>`;
+            } else {
+                box.innerHTML = sacola.items.map((it, idx) => `
+                    <div class="bg-slate-950/90 border border-slate-800/90 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <h4 class="font-extrabold text-white text-xs sm:text-sm truncate">${it.qtd}x ${it.nome}</h4>
+                            <span class="text-xs font-black text-emerald-400 mt-0.5 block">${formatBRL(it.preco * it.qtd)}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl p-1 shrink-0">
+                            <button type="button" onclick="alterarQtdSacola(${idx}, -1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-white text-xs transition flex items-center justify-center">-</button>
+                            <span class="w-5 text-center font-extrabold text-xs text-white">${it.qtd}</span>
+                            <button type="button" onclick="alterarQtdSacola(${idx}, 1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-white text-xs transition flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            const qtdTotal = sacola.items.reduce((s, i) => s + i.qtd, 0);
+            const total = sacola.items.reduce((s, i) => s + i.preco * i.qtd, 0);
+            document.getElementById('sacola-txt-qtd').innerText = qtdTotal;
+            document.getElementById('sacola-txt-total').innerText = formatBRL(total);
+        }
+
+        function alterarQtdSacola(idx, delta) {
+            sacola.items[idx].qtd += delta;
+            if (sacola.items[idx].qtd <= 0) sacola.items.splice(idx, 1);
+            localStorage.setItem('ab_ev_sacola', JSON.stringify(sacola));
+            renderizarItensSacola();
+            atualizarBotaoFlutuante();
+            if (!sacola.items.length) fecharGavetaCheckout();
+        }
+
+        function limparSacola() {
+            sacola = { eventoId: '', eventoTitulo: '', casaId: '', items: [] };
+            localStorage.setItem('ab_ev_sacola', JSON.stringify(sacola));
+            atualizarBotaoFlutuante();
+            fecharGavetaCheckout();
+        }
+
+        function enviarPedidoWhats() {
+            const nomeCliente = document.getElementById('checkout-nome').value.trim();
+            if (!nomeCliente) {
+                showToast('Informe seu nome para enviar no WhatsApp.');
+                document.getElementById('checkout-nome').focus();
+                return;
+            }
+            if (!sacola.items.length) return;
+
+            const casa = CASAS_BLUMENAU.find(c => c.id === sacola.casaId) || CASAS_BLUMENAU[0];
+            const total = sacola.items.reduce((s, i) => s + i.preco * i.qtd, 0);
+            const obs = document.getElementById('sacola-observacao').value.trim();
+            const modo = document.getElementById('checkout-pagamento').value;
+            const resumoItens = sacola.items.map(i => `${i.qtd}x ${i.nome}`).join(', ');
+            const msg = `Olá *${casa.nome}*! Vim pelo *Acha Blumenau Eventos*.\n\n*Evento:* ${sacola.eventoTitulo}\n*Nome:* ${nomeCliente}\n*Itens:* ${resumoItens}\n*Total:* ${formatBRL(total)}\n*Como combinar:* ${modo}${obs ? `\n*Obs:* ${obs}` : ''}`;
+            window.open(`https://wa.me/${casa.whats}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderizarCasasParceiras();
+            filtrarEventos();
+            atualizarBadgesTopo();
+            atualizarBotaoFlutuante();
+            carregarDadosFirestore();
+        });
+    </script>
+</body>
+</html>

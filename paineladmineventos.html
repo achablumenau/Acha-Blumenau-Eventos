@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Admin | Acha Blumenau Eventos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .campo-painel {
+            background-color: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(51, 65, 85, 0.85);
+            color: #f8fafc;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .campo-painel::placeholder { color: #64748b; }
+        .campo-painel:focus {
+            outline: none;
+            border-color: #10b981;
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between selection:bg-emerald-500 selection:text-slate-950">
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-800 border border-slate-700 text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-msg">Salvo com sucesso!</span>
+    </div>
+
+    <!-- CABEÇALHO -->
+    <header class="bg-gradient-to-r from-blue-950 via-indigo-950 to-slate-900 border-b border-slate-800 px-4 py-6 shadow-lg">
+        <div class="max-w-5xl mx-auto space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="space-y-1.5">
+                    <div class="inline-flex items-center gap-2 bg-slate-950/75 border border-slate-700/70 px-3 py-1 rounded-full text-[11px] font-semibold text-emerald-300">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Firestore • acha-blumenau-eventos
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+                        <i class="fa-solid fa-sliders text-emerald-400 mr-1.5"></i>
+                        Painel <span class="text-emerald-400">AchaBlumenau</span> <span class="text-blue-200 font-semibold text-lg">Eventos</span>
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-300 max-w-xl">
+                        Crie, edite ou remova casas e eventos sem mexer no código da vitrine.
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-2.5 shrink-0">
+                    <button type="button" onclick="importarDadosIniciais()" class="bg-slate-950/80 hover:bg-slate-900 text-amber-300 border border-amber-400/35 text-xs font-extrabold px-3.5 py-2.5 rounded-xl transition inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Enviar Base Inicial
+                    </button>
+                    <a href="index.html" class="bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-slate-950 text-xs font-black px-4 py-2.5 rounded-xl transition inline-flex items-center gap-1.5 shadow-lg shadow-emerald-500/20">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Ver Vitrine
+                    </a>
+                </div>
+            </div>
+
+            <!-- ABAS -->
+            <div class="flex items-center gap-2.5 pt-1">
+                <button type="button" id="tab-eventos" onclick="mudarAba('eventos')" class="bg-emerald-500 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl text-xs shadow-md transition inline-flex items-center gap-2">
+                    <i class="fa-solid fa-calendar-days"></i> Eventos (<span id="count-eventos">0</span>)
+                </button>
+                <button type="button" id="tab-casas" onclick="mudarAba('casas')" class="bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-bold px-4 py-2.5 rounded-xl text-xs transition inline-flex items-center gap-2">
+                    <i class="fa-solid fa-champagne-glasses text-emerald-400"></i> Casas (<span id="count-casas">0</span>)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="max-w-5xl mx-auto w-full px-4 py-6 flex-grow space-y-6">
+
+        <!-- SEÇÃO EVENTOS -->
+        <section id="sec-eventos" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- FORMULÁRIO EVENTO -->
+            <div class="lg:col-span-5 bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-800/90 pb-3.5">
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 block">Cadastro / Edição</span>
+                        <h2 id="ev-form-titulo" class="text-base font-black text-white mt-0.5">Novo Evento</h2>
+                    </div>
+                    <button type="button" onclick="resetarFormEvento()" class="text-xs font-bold text-slate-300 hover:text-white bg-slate-950 hover:bg-slate-800 border border-slate-800 px-3 py-1.5 rounded-xl transition">
+                        Limpar
+                    </button>
+                </div>
+
+                <form onsubmit="salvarEvento(event)" class="space-y-3.5 text-xs">
+                    <input type="hidden" id="ev-editando-id">
+
+                    <div>
+                        <label class="block font-bold text-slate-200 mb-1.5">ID do Evento (opcional)</label>
+                        <input type="text" id="ev-id" placeholder="ex: baile-sexta-rancho" class="campo-painel w-full rounded-xl px-3.5 py-2.5">
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-200 mb-1.5">Casa / Local *</label>
+                        <select id="ev-casa-id" required class="campo-painel w-full rounded-xl px-3.5 py-2.5 font-semibold">
+                            <option value="">Selecione uma casa...</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-200 mb-1.5">Título do Evento *</label>
+                        <input type="text" id="ev-titulo" required placeholder="Ex: Corpo e Alma + Sonéca Show" class="campo-painel w-full rounded-xl px-3.5 py-2.5">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-bold text-slate-200 mb-1.5">Data & Horário *</label>
+                            <input type="text" id="ev-data" required placeholder="Ex: Sex, 11/12 • 20h" class="campo-painel w-full rounded-xl px-3.5 py-2.5">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-200 mb-1.5">Estilo / Categoria *</label>
+                            <select id="ev-categoria" class="campo-painel w-full rounded-xl px-3.5 py-2.5 font-semibold">
+                                <option value="Baile & Sertanejo">Baile & Sertanejo</option>
+                                <option value="Eletrônica & Club">Eletrônica & Club</option>
+                                <option value="Shows & Bandas">Shows & Bandas</option>
+                                <option value="Lounge & Tabacaria">Lounge & Tabacaria</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-200 mb-1.5">URL da Foto / Flyer</label>
+                        <input type="url" id="ev-foto" placeholder="https://..." class="campo-painel w-full rounded-xl px-3.5 py-2.5">
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-200 mb-1.5">Descrição</label>
+                        <textarea id="ev-desc" rows="2" placeholder="Detalhes da noite, atrações e reservas..." class="campo-painel w-full rounded-xl p-3 resize-none"></textarea>
+                    </div>
+
+                    <!-- LOTES -->
+                    <div class="bg-slate-950/95 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-extrabold text-slate-200">Lotes / Ingressos</span>
+                            <button type="button" onclick="adicionarLinhaLote()" class="text-[11px] font-extrabold text-emerald-400 hover:text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-lg inline-flex items-center gap-1 transition">
+                                <i class="fa-solid fa-plus"></i> Adicionar Lote
+                            </button>
+                        </div>
+                        <div id="ev-lotes-container" class="space-y-2.5"></div>
+                    </div>
+
+                    <button type="submit" id="btn-salvar-evento" class="w-full bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-slate-950 font-black py-3.5 rounded-2xl text-xs sm:text-sm shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i> Salvar Evento no Firestore
+                    </button>
+                </form>
+            </div>
+
+            <!-- LISTA EVENTOS -->
+            <div class="lg:col-span-7 bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-800/90 pb-3.5">
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-400 block">Base em Tempo Real</span>
+                        <h2 class="text-base font-black text-white mt-0.5">Eventos Publicados</h2>
+                    </div>
+                    <button type="button" onclick="carregarTudo()" class="text-xs font-bold text-slate-200 hover:text-white bg-slate-950 hover:bg-slate-800 border border-slate-800 px-3 py-1.5 rounded-xl transition inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-rotate text-emerald-400"></i> Atualizar
+                    </button>
+                </div>
+                <div id="lista-admin-eventos" class="space-y-3 text-xs">
+                    <div class="text-center py-8 text-slate-400">Carregando eventos...</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SEÇÃO CASAS -->
+        <section id="sec-casas" class="hidden grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- FORMULÁRIO CASA -->
+            <div class="lg:col-span-5 bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-800/90 pb-3.5">
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 block">Perfil da Casa</span>
+                        <h2 id="casa-form-titulo" class="text-base font-black text-white mt-0.5">Nova Casa</h2>
+                    </div>
+                    <button type="button" onclick="resetarFormCasa()" class="text-xs font-bold text-slate-300 hover:text-white bg-slate-950 hover:bg-slate-800 border border-slate-800 px-3 py-1.5 rounded-xl transition">
+                        Limpar
+                    </button>
+                </div>
+
+                <form onsubmit="salvarCasa(event)" class="space-y-3.5 text-xs">
+                    <input type="hidden" id="casa-editando-id">
+
+                    <div>
+                        <label class="block font-bold text-slate-200 mb-1.5">ID da Casa (opcional)</label>
+                        <input type="text" id="casa-id" placeholder="ex: rancho-soneca" class="campo-painel w-full rounded-xl px-3.5 py-2.5">
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-200 mb-1.5">Nome da Casa *</label>
+                        <input type="text" id="casa-nome" required placeholder="Ex: Rancho do Sonéca" class="campo-painel w-full rounded-xl px-3.5 py-2.5">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-bold text-slate-200 mb-1.5">Bairro *</label>
+                            <input type="text" id="casa-bairro" required placeholder="Ex: Itoupavazinha" class="campo-painel w-full rounded-xl px-3.5 py-2.5">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-200 mb-1.5">Estilo *</label>
+                            <input type="text" id="casa-estilo" required placeholder="Ex: Baile & Sertanejo" class="campo-painel w-full rounded-xl px-3.5 py-2.5">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-bold text-slate-200 mb-1.5">WhatsApp (DDD + número) *</label>
+                            <input type="text" id="casa-whats" required placeholder="5547997428712" class="campo-painel w-full rounded-xl px-3.5 py-2.5">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-slate-200 mb-1.5">Resumo Horário</label>
+                            <input type="text" id="casa-horario" placeholder="Ex: Abertura 20h" class="campo-painel w-full rounded-xl px-3.5 py-2.5">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-200 mb-1.5">Endereço (Rua e Número)</label>
+                        <input type="text" id="casa-endereco-rua" placeholder="Ex: Rua Dr. Pedro Zimmermann, 1951 — Galpão" class="campo-painel w-full rounded-xl px-3.5 py-2.5">
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-200 mb-1.5">Bairro / Cidade / CEP</label>
+                        <input type="text" id="casa-endereco-cidade" placeholder="Ex: Itoupavazinha, Blumenau - SC • CEP 89066-000" class="campo-painel w-full rounded-xl px-3.5 py-2.5">
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-200 mb-1.5">URL da Logo</label>
+                        <input type="url" id="casa-logo" placeholder="https://..." class="campo-painel w-full rounded-xl px-3.5 py-2.5">
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-200 mb-1.5">Horários Detalhados (1 por linha)</label>
+                        <textarea id="casa-horarios-detalhe" rows="2" placeholder="Sex e Sáb: 20h às 04h30&#10;Domingo: 18h às 03h" class="campo-painel w-full rounded-xl p-3 resize-none"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-200 mb-1.5">Contato & Serviços (1 por linha)</label>
+                        <textarea id="casa-atendimento-detalhe" rows="2" placeholder="Fone: (47) 99742-8712&#10;Mesas, listas e atendimento via WhatsApp" class="campo-painel w-full rounded-xl p-3 resize-none"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-200 mb-1.5">Descrição da Casa</label>
+                        <textarea id="casa-desc" rows="2" placeholder="Sobre a casa, estilo e diferenciais..." class="campo-painel w-full rounded-xl p-3 resize-none"></textarea>
+                    </div>
+
+                    <button type="submit" class="w-full bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-slate-950 font-black py-3.5 rounded-2xl text-xs sm:text-sm shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i> Salvar Casa no Firestore
+                    </button>
+                </form>
+            </div>
+
+            <!-- LISTA CASAS -->
+            <div class="lg:col-span-7 bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-5 shadow-2xl space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-800/90 pb-3.5">
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-400 block">Perfis Salvos</span>
+                        <h2 class="text-base font-black text-white mt-0.5">Casas Cadastradas</h2>
+                    </div>
+                    <button type="button" onclick="carregarTudo()" class="text-xs font-bold text-slate-200 hover:text-white bg-slate-950 hover:bg-slate-800 border border-slate-800 px-3 py-1.5 rounded-xl transition inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-rotate text-emerald-400"></i> Atualizar
+                    </button>
+                </div>
+                <div id="lista-admin-casas" class="space-y-3 text-xs">
+                    <div class="text-center py-8 text-slate-400">Carregando casas...</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- RODAPÉ -->
+    <footer class="bg-slate-950 border-t border-slate-800/80 text-slate-400 text-[11px] py-6 px-4 text-center space-y-1">
+        <div class="text-white font-bold text-xs">
+            Acha<span class="text-emerald-400">Blumenau</span> Eventos • Painel
+        </div>
+        <div>© 2026 Acha Blumenau Eventos • 1º evento grátis de teste • R$ 30 por data publicada</div>
+    </footer>
+
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCSCQfE2gU2Ik9x_ENDu8FWjReDOclB-cA",
+            authDomain: "acha-blumenau-eventos.firebaseapp.com",
+            projectId: "acha-blumenau-eventos",
+            storageBucket: "acha-blumenau-eventos.firebasestorage.app",
+            messagingSenderId: "686727932035",
+            appId: "1:686727932035:web:7065b49fdb00dc8b5a93b6",
+            measurementId: "G-TDJ9NRY9DF"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        const CASAS_INICIAIS = [
+            {
+                id: 'rancho-soneca',
+                nome: 'Rancho do Sonéca',
+                bairro: 'Itoupavazinha',
+                regiaoLabel: 'Itoupavazinha • Blumenau',
+                estilo: 'Baile & Sertanejo',
+                whats: '5547997428712',
+                telefoneDisplay: '(47) 99742-8712 • (47) 99108-1721',
+                horario: 'Abertura 20h',
+                enderecoRua: 'Rua Dr. Pedro Zimmermann, 1951 — Galpão',
+                enderecoCidadeCep: 'Itoupavazinha, Blumenau - SC • CEP 89066-000',
+                mapaQuery: 'Rua Dr. Pedro Zimmermann, 1951, Itoupavazinha, Blumenau - SC',
+                horariosDetalhe: ['Sex e Sáb: 20h às 04h30', 'Domingo: 18h às 03h'],
+                atendimentoDetalhe: ['Fone: (47) 99742-8712 / (47) 99108-1721', 'Mesas, listas e atendimento via WhatsApp'],
+                descricao: 'Casa tradicional de baile e sertanejo em Blumenau desde 2013, com bandas ao vivo, noites temáticas, reservas de mesa e domingueiras.',
+                logo: 'https://i.imgur.com/aJmKR35.jpeg'
+            },
+            {
+                id: 'alive-music-club',
+                nome: 'Alive Music Club',
+                bairro: 'Centro',
+                regiaoLabel: 'Centro • Blumenau',
+                estilo: 'Eletrônica & Club',
+                whats: '5547999990002',
+                telefoneDisplay: '(47) 99999-0002',
+                horario: 'Abertura 22h',
+                enderecoRua: 'Rua 15 de Novembro, 1200 — Centro',
+                enderecoCidadeCep: 'Centro, Blumenau - SC • CEP 89010-001',
+                mapaQuery: 'Rua 15 de Novembro, 1200, Centro, Blumenau - SC',
+                horariosDetalhe: ['Sexta: 22h às 04h', 'Sábado: 22h às 05h'],
+                atendimentoDetalhe: ['Fone: (47) 99999-0002', 'Pista, área VIP e atendimento via WhatsApp'],
+                descricao: 'Club no Centro de Blumenau focado em música eletrônica, pista iluminada e line-ups especiais.',
+                logo: ''
+            },
+            {
+                id: 'bailao-do-salto',
+                nome: 'Bailão do Salto',
+                bairro: 'Salto',
+                regiaoLabel: 'Salto • Blumenau',
+                estilo: 'Shows & Bandas',
+                whats: '5547999990003',
+                telefoneDisplay: '(47) 99999-0003',
+                horario: 'Abertura 19h',
+                enderecoRua: 'Rua Johann Sachse, 850 — Salto',
+                enderecoCidadeCep: 'Salto, Blumenau - SC • CEP 89031-000',
+                mapaQuery: 'Rua Johann Sachse, 850, Salto, Blumenau - SC',
+                horariosDetalhe: ['Sábado: 20h às 03h30', 'Domingo: 19h às 02h'],
+                atendimentoDetalhe: ['Fone: (47) 99999-0003', 'Shows de bandas, lista e WhatsApp'],
+                descricao: 'Ponto de encontro no bairro Salto com shows de bandas, domingueiras e ambiente animado.',
+                logo: ''
+            },
+            {
+                id: 'hollywood-tabacaria',
+                nome: 'Hollywood Tabacaria',
+                bairro: 'Velha',
+                regiaoLabel: 'Velha • Blumenau',
+                estilo: 'Lounge & Tabacaria',
+                whats: '5547999990004',
+                telefoneDisplay: '(47) 99999-0004',
+                horario: 'Abertura 21h',
+                enderecoRua: 'Rua Alameda Rio Branco, 420 — Velha',
+                enderecoCidadeCep: 'Velha, Blumenau - SC • CEP 89036-001',
+                mapaQuery: 'Rua Alameda Rio Branco, 420, Velha, Blumenau - SC',
+                horariosDetalhe: ['Qui a Sáb: 21h às 03h', 'Domingo: 20h às 01h'],
+                atendimentoDetalhe: ['Fone: (47) 99999-0004', 'Reservas de lounge e atendimento via WhatsApp'],
+                descricao: 'Lounge na Velha com sessões especiais, som ao vivo e reservas antecipadas.',
+                logo: ''
+            }
+        ];
+
+        const EVENTOS_INICIAIS = [
+            {
+                id: 'ev-corpo-alma-rancho',
+                casaId: 'rancho-soneca',
+                titulo: 'Corpo e Alma + Sonéca Show',
+                dataLabel: 'Sex, 11/12 • 20h',
+                categoria: 'Baile & Sertanejo',
+                foto: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?q=80&w=600&auto=format&fit=crop',
+                descricao: 'Noite especial no Rancho do Sonéca com bandas ao vivo e envio da seleção direto pelo WhatsApp.',
+                lotes: [
+                    { id: 'ant-30', nome: 'Ingresso Antecipado', preco: 30.00, detalhe: 'Garantia antecipada com a casa' },
+                    { id: 'lista-15', nome: 'Lista / Reserva Antecipada', preco: 15.00, detalhe: 'Nome para reserva antecipada' }
+                ]
+            },
+            {
+                id: 'ev-juliano-dalle-rancho',
+                casaId: 'rancho-soneca',
+                titulo: 'Juliano Dalle — Baile de Sábado',
+                dataLabel: 'Sáb, 12/12 • 20h',
+                categoria: 'Baile & Sertanejo',
+                foto: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=600&auto=format&fit=crop',
+                descricao: 'Sábado de baile completo no Rancho do Sonéca com Juliano Dalle e pista liberada.',
+                lotes: [
+                    { id: 'ant-35', nome: 'Ingresso Antecipado', preco: 35.00, detalhe: 'Acesso antecipado com a casa' },
+                    { id: 'mesa-120', nome: 'Reserva de Mesa (4 lugares)', preco: 120.00, detalhe: 'Mesa reservada direto pelo WhatsApp' }
+                ]
+            }
+        ];
+
+        let casasCache = [];
+        let eventosCache = [];
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 3000);
+        }
+
+        function slugify(texto) {
+            return String(texto || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '') || `item-${Date.now()}`;
+        }
+
+        function formatBRL(v) {
+            return 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
+        }
+
+        function mudarAba(aba) {
+            const isEventos = aba === 'eventos';
+            document.getElementById('sec-eventos').classList.toggle('hidden', !isEventos);
+            document.getElementById('sec-eventos').classList.toggle('grid', isEventos);
+            document.getElementById('sec-casas').classList.toggle('hidden', isEventos);
+            document.getElementById('sec-casas').classList.toggle('grid', !isEventos);
+
+            document.getElementById('tab-eventos').className = isEventos
+                ? 'bg-emerald-500 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl text-xs shadow-md transition inline-flex items-center gap-2'
+                : 'bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-bold px-4 py-2.5 rounded-xl text-xs transition inline-flex items-center gap-2';
+
+            document.getElementById('tab-casas').className = !isEventos
+                ? 'bg-emerald-500 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl text-xs shadow-md transition inline-flex items-center gap-2'
+                : 'bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700/80 font-bold px-4 py-2.5 rounded-xl text-xs transition inline-flex items-center gap-2';
+        }
+
+        function adicionarLinhaLote(lote = { nome: '', preco: '', detalhe: '' }) {
+            const box = document.getElementById('ev-lotes-container');
+            const div = document.createElement('div');
+            div.className = 'lote-row bg-slate-900/95 border border-slate-800 rounded-xl p-2.5 space-y-2';
+            div.innerHTML = `
+                <div class="grid grid-cols-12 gap-2 items-center">
+                    <input type="text" value="${lote.nome || ''}" placeholder="Nome do lote" class="lote-nome campo-painel col-span-7 min-w-0 rounded-lg px-2.5 py-2 text-xs">
+                    <input type="number" step="0.01" min="0" value="${lote.preco !== '' && lote.preco !== undefined ? lote.preco : ''}" placeholder="R$" class="lote-preco campo-painel col-span-3 min-w-0 rounded-lg px-2 py-2 text-xs font-bold text-emerald-300">
+                    <button type="button" onclick="this.closest('.lote-row').remove()" aria-label="Remover lote" class="col-span-2 h-9 rounded-lg bg-red-950/60 hover:bg-red-900/70 text-red-300 border border-red-800/50 flex items-center justify-center transition shrink-0">
+                        <i class="fa-solid fa-trash text-xs"></i>
+                    </button>
+                </div>
+                <input type="text" value="${lote.detalhe || ''}" placeholder="Detalhe opcional (ex: Entrada antecipada)" class="lote-detalhe campo-painel w-full rounded-lg px-2.5 py-2 text-xs">
+            `;
+            box.appendChild(div);
+        }
+
+        function resetarFormEvento() {
+            document.getElementById('ev-editando-id').value = '';
+            document.getElementById('ev-id').value = '';
+            document.getElementById('ev-id').disabled = false;
+            document.getElementById('ev-titulo').value = '';
+            document.getElementById('ev-data').value = '';
+            document.getElementById('ev-categoria').value = 'Baile & Sertanejo';
+            document.getElementById('ev-foto').value = '';
+            document.getElementById('ev-desc').value = '';
+            document.getElementById('ev-form-titulo').innerText = 'Novo Evento';
+            document.getElementById('ev-lotes-container').innerHTML = '';
+            adicionarLinhaLote({ nome: 'Ingresso Antecipado', preco: 30, detalhe: 'Garantia antecipada com a casa' });
+        }
+
+        function resetarFormCasa() {
+            document.getElementById('casa-editando-id').value = '';
+            document.getElementById('casa-id').value = '';
+            document.getElementById('casa-id').disabled = false;
+            document.getElementById('casa-nome').value = '';
+            document.getElementById('casa-bairro').value = '';
+            document.getElementById('casa-estilo').value = '';
+            document.getElementById('casa-whats').value = '';
+            document.getElementById('casa-horario').value = 'Abertura 20h';
+            document.getElementById('casa-endereco-rua').value = '';
+            document.getElementById('casa-endereco-cidade').value = 'Blumenau - SC';
+            document.getElementById('casa-logo').value = '';
+            document.getElementById('casa-horarios-detalhe').value = '';
+            document.getElementById('casa-atendimento-detalhe').value = '';
+            document.getElementById('casa-desc').value = '';
+            document.getElementById('casa-form-titulo').innerText = 'Nova Casa';
+        }
+
+        function atualizarSelectCasas() {
+            const sel = document.getElementById('ev-casa-id');
+            const atual = sel.value;
+            sel.innerHTML = `<option value="">Selecione uma casa...</option>` + casasCache.map(c => `
+                <option value="${c.id}">${c.nome} (${c.bairro})</option>
+            `).join('');
+            if (atual && casasCache.some(c => c.id === atual)) {
+                sel.value = atual;
+            } else if (casasCache.length) {
+                sel.value = casasCache[0].id;
+            }
+        }
+
+        async function carregarTudo() {
+            try {
+                const [casasSnap, eventosSnap] = await Promise.all([
+                    db.collection('casas').get(),
+                    db.collection('eventos').get()
+                ]);
+
+                casasCache = casasSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                eventosCache = eventosSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+                document.getElementById('count-casas').innerText = casasCache.length;
+                document.getElementById('count-eventos').innerText = eventosCache.length;
+
+                atualizarSelectCasas();
+                renderizarAdminEventos();
+                renderizarAdminCasas();
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao carregar dados do Firestore.');
+            }
+        }
+
+        function renderizarAdminEventos() {
+            const box = document.getElementById('lista-admin-eventos');
+            if (!eventosCache.length) {
+                box.innerHTML = `<div class="text-center py-8 text-slate-400 bg-slate-950/70 rounded-2xl border border-slate-800/90">Nenhum evento cadastrado no Firestore ainda. Clique em <strong>Enviar Base Inicial</strong> ou crie o primeiro ao lado.</div>`;
+                return;
+            }
+            box.innerHTML = eventosCache.map(ev => {
+                const casa = casasCache.find(c => c.id === ev.casaId);
+                const lotes = Array.isArray(ev.lotes) ? ev.lotes : [];
+                const menor = lotes.length ? Math.min(...lotes.map(l => Number(l.preco || 0))) : 0;
+
+                return `
+                    <div class="bg-slate-950/90 border border-slate-800 hover:border-slate-700 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
+                        <div class="min-w-0 space-y-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-[10px] font-extrabold uppercase text-blue-300">${ev.dataLabel || 'Sem data'}</span>
+                                <span class="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-full">${casa ? casa.nome : ev.casaId}</span>
+                            </div>
+                            <h3 class="font-extrabold text-white text-sm truncate">${ev.titulo}</h3>
+                            <p class="text-[11px] text-slate-400">A partir de <strong class="text-emerald-400">${formatBRL(menor)}</strong> • ${lotes.length} lote(s)</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" onclick="editarEvento('${ev.id}')" class="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 font-bold px-3 py-2 rounded-xl transition">
+                                <i class="fa-solid fa-pen mr-1"></i> Editar
+                            </button>
+                            <button type="button" onclick="excluirEvento('${ev.id}')" class="bg-red-950/60 hover:bg-red-900/70 text-red-300 border border-red-800/60 font-bold px-3 py-2 rounded-xl transition">
+                                <i class="fa-solid fa-trash mr-1"></i> Remover
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderizarAdminCasas() {
+            const box = document.getElementById('lista-admin-casas');
+            if (!casasCache.length) {
+                box.innerHTML = `<div class="text-center py-8 text-slate-400 bg-slate-950/70 rounded-2xl border border-slate-800/90">Nenhuma casa cadastrada no Firestore ainda.</div>`;
+                return;
+            }
+            box.innerHTML = casasCache.map(c => {
+                const qtdEv = eventosCache.filter(e => e.casaId === c.id).length;
+                return `
+                    <div class="bg-slate-950/90 border border-slate-800 hover:border-slate-700 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
+                        <div class="min-w-0 space-y-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-[10px] font-extrabold uppercase text-emerald-400">${c.estilo || 'Casa'}</span>
+                                <span class="text-[10px] font-bold text-blue-300 bg-blue-950/80 border border-blue-800/60 px-2 py-0.5 rounded-full">${qtdEv} evento(s)</span>
+                            </div>
+                            <h3 class="font-extrabold text-white text-sm truncate">${c.nome}</h3>
+                            <p class="text-[11px] text-slate-400">${c.bairro || ''} • WhatsApp: ${c.whats || '-'}</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" onclick="editarCasa('${c.id}')" class="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 font-bold px-3 py-2 rounded-xl transition">
+                                <i class="fa-solid fa-pen mr-1"></i> Editar
+                            </button>
+                            <button type="button" onclick="excluirCasa('${c.id}')" class="bg-red-950/60 hover:bg-red-900/70 text-red-300 border border-red-800/60 font-bold px-3 py-2 rounded-xl transition">
+                                <i class="fa-solid fa-trash mr-1"></i> Apagar
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function editarEvento(id) {
+            const ev = eventosCache.find(e => e.id === id);
+            if (!ev) return;
+
+            document.getElementById('ev-editando-id').value = ev.id;
+            document.getElementById('ev-id').value = ev.id;
+            document.getElementById('ev-id').disabled = true;
+            document.getElementById('ev-casa-id').value = ev.casaId || '';
+            document.getElementById('ev-titulo').value = ev.titulo || '';
+            document.getElementById('ev-data').value = ev.dataLabel || '';
+            document.getElementById('ev-categoria').value = ev.categoria || 'Baile & Sertanejo';
+            document.getElementById('ev-foto').value = ev.foto || '';
+            document.getElementById('ev-desc').value = ev.descricao || '';
+            document.getElementById('ev-form-titulo').innerText = 'Editar Evento';
+
+            const box = document.getElementById('ev-lotes-container');
+            box.innerHTML = '';
+            const lotes = Array.isArray(ev.lotes) && ev.lotes.length ? ev.lotes : [{ nome: 'Ingresso', preco: 0, detalhe: '' }];
+            lotes.forEach(l => adicionarLinhaLote(l));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function salvarEvento(e) {
+            e.preventDefault();
+            const editandoId = document.getElementById('ev-editando-id').value.trim();
+            const titulo = document.getElementById('ev-titulo').value.trim();
+            const idDigitado = document.getElementById('ev-id').value.trim();
+            const docId = editandoId || slugify(idDigitado || titulo);
+
+            const lotes = Array.from(document.querySelectorAll('#ev-lotes-container .lote-row')).map((row, idx) => {
+                const nome = row.querySelector('.lote-nome').value.trim();
+                const preco = Number(row.querySelector('.lote-preco').value || 0);
+                const detalhe = row.querySelector('.lote-detalhe').value.trim();
+                return nome ? { id: `lote-${idx + 1}`, nome, preco, detalhe } : null;
+            }).filter(Boolean);
+
+            const payload = {
+                casaId: document.getElementById('ev-casa-id').value,
+                titulo,
+                dataLabel: document.getElementById('ev-data').value.trim(),
+                categoria: document.getElementById('ev-categoria').value,
+                foto: document.getElementById('ev-foto').value.trim(),
+                descricao: document.getElementById('ev-desc').value.trim(),
+                lotes: lotes.length ? lotes : [{ id: 'padrao', nome: 'Ingresso / Reserva', preco: 0, detalhe: '' }]
+            };
+
+            try {
+                await db.collection('eventos').doc(docId).set(payload, { merge: true });
+                showToast('Evento salvo no Firestore!');
+                resetarFormEvento();
+                await carregarTudo();
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao salvar evento.');
+            }
+        }
+
+        async function excluirEvento(id) {
+            if (!confirm('Remover este evento da base? O perfil da casa continuará salvo.')) return;
+            try {
+                await db.collection('eventos').doc(id).delete();
+                showToast('Evento removido.');
+                await carregarTudo();
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao remover evento.');
+            }
+        }
+
+        function editarCasa(id) {
+            const c = casasCache.find(x => x.id === id);
+            if (!c) return;
+
+            mudarAba('casas');
+            document.getElementById('casa-editando-id').value = c.id;
+            document.getElementById('casa-id').value = c.id;
+            document.getElementById('casa-id').disabled = true;
+            document.getElementById('casa-nome').value = c.nome || '';
+            document.getElementById('casa-bairro').value = c.bairro || '';
+            document.getElementById('casa-estilo').value = c.estilo || '';
+            document.getElementById('casa-whats').value = c.whats || '';
+            document.getElementById('casa-horario').value = c.horario || '';
+            document.getElementById('casa-endereco-rua').value = c.enderecoRua || '';
+            document.getElementById('casa-endereco-cidade').value = c.enderecoCidadeCep || '';
+            document.getElementById('casa-logo').value = c.logo || '';
+            document.getElementById('casa-horarios-detalhe').value = Array.isArray(c.horariosDetalhe) ? c.horariosDetalhe.join('\n') : '';
+            document.getElementById('casa-atendimento-detalhe').value = Array.isArray(c.atendimentoDetalhe) ? c.atendimentoDetalhe.join('\n') : '';
+            document.getElementById('casa-desc').value = c.descricao || '';
+            document.getElementById('casa-form-titulo').innerText = 'Editar Casa';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function salvarCasa(e) {
+            e.preventDefault();
+            const editandoId = document.getElementById('casa-editando-id').value.trim();
+            const nome = document.getElementById('casa-nome').value.trim();
+            const bairro = document.getElementById('casa-bairro').value.trim();
+            const enderecoRua = document.getElementById('casa-endereco-rua').value.trim();
+            const idDigitado = document.getElementById('casa-id').value.trim();
+            const docId = editandoId || slugify(idDigitado || nome);
+
+            const payload = {
+                nome,
+                bairro,
+                regiaoLabel: `${bairro} • Blumenau`,
+                estilo: document.getElementById('casa-estilo').value.trim(),
+                whats: document.getElementById('casa-whats').value.replace(/\D/g, ''),
+                horario: document.getElementById('casa-horario').value.trim() || 'Abertura 20h',
+                enderecoRua,
+                enderecoCidadeCep: document.getElementById('casa-endereco-cidade').value.trim() || 'Blumenau - SC',
+                mapaQuery: `${enderecoRua}, ${bairro}, Blumenau - SC`,
+                logo: document.getElementById('casa-logo').value.trim(),
+                horariosDetalhe: document.getElementById('casa-horarios-detalhe').value.split('\n').map(s => s.trim()).filter(Boolean),
+                atendimentoDetalhe: document.getElementById('casa-atendimento-detalhe').value.split('\n').map(s => s.trim()).filter(Boolean),
+                descricao: document.getElementById('casa-desc').value.trim()
+            };
+
+            try {
+                await db.collection('casas').doc(docId).set(payload, { merge: true });
+                showToast('Casa salva no Firestore!');
+                resetarFormCasa();
+                await carregarTudo();
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao salvar casa.');
+            }
+        }
+
+        async function excluirCasa(id) {
+            if (!confirm('Apagar esta casa do Firestore?')) return;
+            try {
+                await db.collection('casas').doc(id).delete();
+                showToast('Casa apagada.');
+                await carregarTudo();
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao apagar casa.');
+            }
+        }
+
+        async function importarDadosIniciais() {
+            if (!confirm('Enviar as casas e eventos iniciais para o Firestore?')) return;
+            try {
+                const batch = db.batch();
+                CASAS_INICIAIS.forEach(c => {
+                    const { id, ...dados } = c;
+                    batch.set(db.collection('casas').doc(id), dados, { merge: true });
+                });
+                EVENTOS_INICIAIS.forEach(ev => {
+                    const { id, ...dados } = ev;
+                    batch.set(db.collection('eventos').doc(id), dados, { merge: true });
+                });
+                await batch.commit();
+                showToast('Base inicial enviada ao Firestore!');
+                await carregarTudo();
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao enviar base inicial.');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            resetarFormEvento();
+            carregarTudo();
+        });
+    </script>
+</body>
+</html>
